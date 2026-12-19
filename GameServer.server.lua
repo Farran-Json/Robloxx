@@ -13,7 +13,7 @@ local World=workspace
 local Terrain=workspace.Terrain
 local STORE
 pcall(function() STORE=DSS:GetDataStore('RobotScavenger_Rebuild_01') end) -- same store as before: progress is kept
-local UNLIMITED_SUPPLIES=true -- set false for normal resource costs
+local UNLIMITED_SUPPLIES=false -- salvage must be recovered and unloaded at the depot
 
 -- Hold spawning until the world exists so nobody falls into an unfinished map.
 Players.CharacterAutoLoads=false
@@ -1135,13 +1135,20 @@ local function facility(name)
  for i=1,3 do searchable(m,name..' depot cache '..i,frame*CF((i-2)*22,0,f.size.Z/2+26)*ANG(0,RAD(RF(-12,12)),0),(i==2) and 'Car' or 'Crate') end
 end
 
+local function nearBiomeBuilding(name,x,z)
+ local c=biomeInfo[name].center
+ for _,o in ipairs({{-175,-175},{175,-175},{-175,175},{175,175}}) do
+  if V3(x-c.X-o[1],0,z-c.Z-o[2]).Magnitude<46 then return true end
+ end
+ return false
+end
 local function regionScenery(name)
  local b=biomeInfo[name]; local c=b.center
  local function scatter(n,minR,maxR,fn)
   for i=1,n do
    local a=rng:NextNumber()*PI*2; local r=RF(minR,maxR)
    local x,z=c.X+math.cos(a)*r,c.Z+math.sin(a)*r
-   if awayFromRoads(x,z) and farFromFacilities(x,z,110) then fn(x,groundY(x,z),z,i) end
+   if awayFromRoads(x,z) and farFromFacilities(x,z,110) and not nearBiomeBuilding(name,x,z) then fn(x,groundY(x,z),z,i) end
   end
  end
  if name=='Earth' then
@@ -1205,7 +1212,7 @@ local function buildBiomeDistrict(name)
   Prop.container(building,frame*CF(27,0,20))
  end
 end
-for _,name in ipairs(biomeNames) do facility(name); buildBiomeDistrict(name); regionScenery(name); task.wait() end
+for _,name in ipairs(biomeNames) do facility(name); regionScenery(name); buildBiomeDistrict(name); task.wait() end
 
 -- Centre-line dashes on the access roads
 for _,name in ipairs(biomeNames) do
@@ -1791,7 +1798,7 @@ send=function(plr) if playerData[plr] then StateChanged:FireClient(plr,pack(play
 local biomesPublic={}
 for name,b in pairs(biomeInfo) do biomesPublic[name]={level=b.level,desc=b.desc,materials=b.materials} end
 carryCapacity=function(d) return 30+((d.packLevel or 1)-1)*15+((d.transport=='Pushbike') and 40 or ((d.transport=='Motorbike') and 100 or ((d.transport=='Car') and 220 or 0))) end
-pack=function(d) return {materials=d.materials,carriedMaterials=d.carriedMaterials or {},robots=d.robots,activeRobot=d.activeRobot,baseLevel=d.baseLevel,xp=d.xp,transport=d.transport or 'None',packLevel=d.packLevel or 1,carriedUnits=d.carriedUnits or 0,carryCapacity=carryCapacity(d),training=d.training or {Strength=0,Stamina=0,Agility=0},trainingMode=d.trainingMode,leagueRank=d.leagueRank or 1,leagueWins=d.leagueWins or 0,unlimitedSupplies=UNLIMITED_SUPPLIES,recipes=recipes,baseCosts=baseCosts,biomes=biomesPublic} end
+pack=function(d) return {materials=d.materials,carriedMaterials=d.carriedMaterials or {},assemblyBusy=d.assemblyBusy,robots=d.robots,activeRobot=d.activeRobot,xp=d.xp,transport=d.transport or 'None',packLevel=d.packLevel or 1,carriedUnits=d.carriedUnits or 0,carryCapacity=carryCapacity(d),training=d.training or {Strength=0,Stamina=0,Agility=0},trainingMode=d.trainingMode,leagueRank=d.leagueRank or 1,leagueWins=d.leagueWins or 0,unlimitedSupplies=UNLIMITED_SUPPLIES,recipes=recipes,baseCosts=baseCosts,biomes=biomesPublic} end
 local function hasCost(d,c) if UNLIMITED_SUPPLIES then return true end; for k,v in pairs(c) do if (d.materials[k] or 0)<v then return false,k,v end end return true end
 local function spend(d,c) if UNLIMITED_SUPPLIES then return end; for k,v in pairs(c) do d.materials[k]=(d.materials[k] or 0)-v end end
 
@@ -1800,9 +1807,18 @@ Action.OnServerInvoke=function(plr,action,arg)
  local d=state(plr); if not d then return {ok=false,message='Data still loading'} end
  if action=='CraftRobot' then
   local r=recipes[arg]; if not r then return {ok=false,message='Unknown robot'} end
+  if d.assemblyBusy then return {ok=false,message='The conveyor is already assembling '..d.assemblyBusy} end
+  if d.robots[arg] then return {ok=false,message='You already own '..arg} end
   if d.baseLevel<r.level then return {ok=false,message='Upgrade your base to level '..r.level} end
   local ok,k,v=hasCost(d,r.cost); if not ok then return {ok=false,message='Need '..v..' '..k} end
-  spend(d,r.cost); d.robots[arg]={power=r.power,level=r.level}; d.activeRobot=arg; makeCompanion(plr); send(plr); return {ok=true,message=arg..' assembled'}
+  spend(d,r.cost); d.assemblyBusy=arg; send(plr); notify(plr,'CONVEYOR STARTED • '..arg..' is being assembled')
+  task.delay(7,function()
+   if plr.Parent and state(plr)==d and d.assemblyBusy==arg then
+    d.robots[arg]={power=r.power,level=1}; d.activeRobot=arg; d.assemblyBusy=nil
+    makeCompanion(plr); notify(plr,'ASSEMBLY COMPLETE • '..arg..' is ready'); send(plr)
+   end
+  end)
+  return {ok=true,message='Conveyor started • '..arg..' will be ready in 7 seconds'}
  elseif action=='EquipRobot' then
   if d.robots[arg] then d.activeRobot=arg; makeCompanion(plr); send(plr); return {ok=true,message='Equipped '..arg} end
   return {ok=false,message='You have not built that robot yet'}
@@ -1917,7 +1933,7 @@ local function onPlayer(plr)
  if playerData[plr] then return end
  local d=fresh()
  if STORE then local ok,saved=pcall(function() return STORE:GetAsync('u'..plr.UserId) end); if ok and type(saved)=='table' then for k,v in pairs(saved) do d[k]=v end end end
- if UNLIMITED_SUPPLIES then for material in pairs(d.materials) do d.materials[material]=999999 end end
+ for material,amount in pairs(d.materials) do if type(amount)=='number' and amount>120 then d.materials[material]=120 end end
  if not d.robots.Scrapling then d.robots.Scrapling={power=8,level=1} end
  d.packLevel=d.packLevel or 1; d.carriedUnits=d.carriedUnits or 0; d.carriedMaterials=d.carriedMaterials or {}
  d.training=d.training or {Strength=0,Stamina=0,Agility=0}; d.leagueRank=d.leagueRank or 1; d.leagueWins=d.leagueWins or 0; d.trainingMode=nil
