@@ -14,6 +14,11 @@ local Terrain=workspace.Terrain
 local STORE
 pcall(function() STORE=DSS:GetDataStore('RobotScavenger_Rebuild_01') end) -- same store as before: progress is kept
 -- Owner-only resource testing; this switch is session-only and never saved.
+-- Explicit account fallback ensures the creator can access tools even if Roblox group-owner lookup fails.
+local OWNER_USERNAME='F4R_R4N'
+local function isExperienceOwner(plr)
+ return plr~=nil and ((OWNER_USER_ID~=nil and plr.UserId==OWNER_USER_ID) or string.lower(plr.Name)==string.lower(OWNER_USERNAME))
+end
 local OWNER_USER_ID
 if game.CreatorType==Enum.CreatorType.User then OWNER_USER_ID=game.CreatorId
 elseif game.CreatorType==Enum.CreatorType.Group then
@@ -1871,7 +1876,7 @@ local function applyAdminCharacter(plr)
  plr:SetAttribute('RSAdminFly',d.adminFly==true)
 end
 carryCapacity=function(d) return 10+((d.packLevel or 1)-1)*8+((d.transport=='Pushbike') and 18 or ((d.transport=='Motorbike') and 42 or ((d.transport=='Car') and 90 or 0))) end
-pack=function(d,plr) return {materials=d.materials,carriedMaterials=d.carriedMaterials or {},assemblyBusy=d.assemblyBusy,robots=d.robots,activeRobot=d.activeRobot,xp=d.xp,transport=d.transport or 'None',packLevel=d.packLevel or 1,carriedUnits=d.carriedUnits or 0,carryCapacity=carryCapacity(d),training=d.training or {Strength=0,Stamina=0,Agility=0},trainingMode=d.trainingMode,leagueRank=d.leagueRank or 1,leagueWins=d.leagueWins or 0,unlimitedSupplies=d.ownerUnlimitedSupplies==true,isOwner=plr and OWNER_USER_ID~=nil and plr.UserId==OWNER_USER_ID or false,adminSpeed=d.adminSpeed or 1,adminStrength=d.adminStrength or 1,adminFly=d.adminFly==true,adminInvisible=d.adminInvisible==true,recipes=recipes,baseCosts=baseCosts,biomes=biomesPublic} end
+pack=function(d,plr) return {materials=d.materials,carriedMaterials=d.carriedMaterials or {},assemblyBusy=d.assemblyBusy,robots=d.robots,activeRobot=d.activeRobot,xp=d.xp,transport=d.transport or 'None',packLevel=d.packLevel or 1,carriedUnits=d.carriedUnits or 0,carryCapacity=carryCapacity(d),training=d.training or {Strength=0,Stamina=0,Agility=0},trainingMode=d.trainingMode,leagueRank=d.leagueRank or 1,leagueWins=d.leagueWins or 0,unlimitedSupplies=d.ownerUnlimitedSupplies==true,isOwner=isExperienceOwner(plr),adminSpeed=d.adminSpeed or 1,adminStrength=d.adminStrength or 1,adminFly=d.adminFly==true,adminInvisible=d.adminInvisible==true,recipes=recipes,baseCosts=baseCosts,biomes=biomesPublic} end
 local function hasCost(d,c) if d.ownerUnlimitedSupplies then return true end; for k,v in pairs(c) do if (d.materials[k] or 0)<v then return false,k,v end end return true end
 local function spend(d,c) if d.ownerUnlimitedSupplies then return end; for k,v in pairs(c) do d.materials[k]=(d.materials[k] or 0)-v end end
 
@@ -1879,11 +1884,11 @@ GetState.OnServerInvoke=function(plr) return pack(state(plr) or fresh(),plr) end
 Action.OnServerInvoke=function(plr,action,arg)
  local d=state(plr); if not d then return {ok=false,message='Data still loading'} end
  if action=='SetTestResources' then
-  if not OWNER_USER_ID or plr.UserId~=OWNER_USER_ID then return {ok=false,message='Owner-only testing setting'} end
+  if not isExperienceOwner(plr) then return {ok=false,message='Owner-only testing setting'} end
   d.ownerUnlimitedSupplies=(arg==true); send(plr)
   return {ok=true,message=d.ownerUnlimitedSupplies and 'TEST MODE ON • crafting and upgrades are free for you' or 'TEST MODE OFF • normal resource costs restored'}
  elseif action=='AdminSetSpeed' or action=='AdminSetStrength' or action=='AdminSetFly' or action=='AdminSetInvisible' or action=='AdminReset' then
-  if not OWNER_USER_ID or plr.UserId~=OWNER_USER_ID then return {ok=false,message='Owner-only admin tool'} end
+  if not isExperienceOwner(plr) then return {ok=false,message='Owner-only admin tool'} end
   if action=='AdminSetSpeed' then
    local v=tonumber(arg); if not ({[1]=true,[1.5]=true,[2.5]=true,[4]=true})[v] then return {ok=false,message='Invalid speed setting'} end
    d.adminSpeed=v; applyAdminCharacter(plr)
