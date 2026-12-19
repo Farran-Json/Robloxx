@@ -85,6 +85,7 @@ local GetState=remote('RemoteFunction','GetState'); local Action=remote('RemoteF
 local StateChanged=remote('RemoteEvent','StateChanged'); local Notify=remote('RemoteEvent','Notify'); local Attack=remote('RemoteEvent','Attack')
 local OpenGarage=remote('RemoteEvent','OpenGarage'); local OpenStation=remote('RemoteEvent','OpenStation')
 local SetPaused=remote('RemoteEvent','SetPaused') -- NEW: menu pause (client -> server), forced close (server -> client)
+local DriveBike=remote('RemoteEvent','DriveBike')
 
 -- Wipe the previous generated world (and the default baseplate, which would fight with the new ground).
 local old=World:FindFirstChild('RobotScavengerWorld'); if old then old:Destroy() end
@@ -777,7 +778,7 @@ local function cityBlock(bx,bz)
  local bf=blockFrame(bx,bz)
  for i=1,2 do searchable(propFolder,'Alley refuse bin',bf*CF((i==1 and -1 or 1)*RF(14,30),0,43.4),'Bin') end
  -- one raised slab per block (kerb = slab edge)
- local slab=part(cityFolder,'BlockSlab',V3(90,LOT,90),CF(bx,LOT/2,bz),RGB(148,146,138),MAT.Concrete)
+ local slab=part(cityFolder,'BlockSlab',V3(160,LOT,160),CF(bx,LOT/2,bz),RGB(148,146,138),MAT.Concrete)
  local ring=math.max(math.abs(bx),math.abs(bz)); local diag=(math.abs(bx)==math.abs(bz))
  if ring==120 then -- downtown tower
   local spec=districts.tower[(((bx>0) and 1 or 0)+((bz>0) and 2 or 0))%4+1]
@@ -918,7 +919,7 @@ part(yard,'YardSlab',V3(90,LOT,90),CF(0,LOT/2,0),RGB(104,100,92),MAT.Concrete)
 local Y0=LOT -- yard surface height
 
 -- chain-link fence with four gates
-for _,side in ipairs({{0,-44.5,false},{0,44.5,false},{-44.5,0,true},{44.5,0,true}}) do
+for _,side in ipairs({{0,-78,false},{0,78,false},{-78,0,true},{78,0,true}}) do
  for _,seg in ipairs({-1,1}) do
   local c=seg*27; local len=34
   local px=side[3] and side[1] or c; local pz=side[3] and c or side[2]
@@ -970,33 +971,33 @@ station('Scrap Refinery',V3(-30,0,30),RGB(224,155,65),'Refinery'); station('Base
 do
  local gym=Instance.new('Model'); gym.Name='RobotTrainingGym'; gym.Parent=yard
  local function G(n,size,x,y,z,col,mat) return part(gym,n,size,CF(x,Y0+y,z),col,mat) end
- G('GymFloor',V3(42,.5,34),0,.25,-82,RGB(48,54,60),MAT.DiamondPlate)
- G('GymBackWall',V3(42,12,1),0,6,-99,RGB(62,70,76),MAT.Metal)
- G('GymLeftWall',V3(1,12,34),-21,6,-82,RGB(62,70,76),MAT.Metal)
- G('GymRightWall',V3(1,12,34),21,6,-82,RGB(62,70,76),MAT.Metal)
- G('GymRoofBeam',V3(42,1,1),0,12,-82,PAL.hazard,MAT.Metal)
- G('GymRoof',V3(42,.8,34),0,12.5,-82,RGB(42,48,54),MAT.Metal)
- G('GymEntrancePostL',V3(1.2,12,1.2),-20,6,-65, PAL.steel,MAT.Metal); G('GymEntrancePostR',V3(1.2,12,1.2),20,6,-65,PAL.steel,MAT.Metal)
- G('GymSign',V3(18,3,.4),0,9.5,-98.3,RGB(35,48,56),MAT.Metal)
+ G('GymFloor',V3(42,.5,34),0,.25,-61,RGB(48,54,60),MAT.DiamondPlate)
+ G('GymBackWall',V3(42,12,1),0,6,-78,RGB(62,70,76),MAT.Metal)
+ G('GymLeftWall',V3(1,12,34),-21,6,-61,RGB(62,70,76),MAT.Metal)
+ G('GymRightWall',V3(1,12,34),21,6,-61,RGB(62,70,76),MAT.Metal)
+ G('GymRoofBeam',V3(42,1,1),0,12,-61,PAL.hazard,MAT.Metal)
+ G('GymRoof',V3(42,.8,34),0,12.5,-61,RGB(42,48,54),MAT.Metal)
+ G('GymEntrancePostL',V3(1.2,12,1.2),-20,6,-44, PAL.steel,MAT.Metal); G('GymEntrancePostR',V3(1.2,12,1.2),20,6,-44,PAL.steel,MAT.Metal)
+ G('GymSign',V3(18,3,.4),0,9.5,-77.3,RGB(35,48,56),MAT.Metal)
  label(gym:FindFirstChild('GymSign'),Enum.NormalId.Back,'ROBOT TRAINING GYM',PAL.cyan,Enum.Font.GothamBlack)
- local sign=G('GymSignGlow',V3(16,2,.15),0,9.5,-98.55,PAL.cyan,MAT.Neon); sign.CanCollide=false
- G('PunchBagChain',V3(.25,3,.25),-11,10,-79,PAL.lightSteel,MAT.Metal)
- G('PunchBag',V3(2.8,6,2.8),-11,6.5,-79,RGB(150,42,48),MAT.Fabric)
- G('PunchBagBase',V3(5,.25,5),-11,.5,-79,RGB(82,86,90),MAT.Rubber)
- G('WeightBenchBase',V3(9,1,2.5),0,2,-78,RGB(62,74,82),MAT.Metal)
- G('WeightBenchPad',V3(8,.8,3),0,2.9,-78,RGB(38,76,104),MAT.Fabric)
- G('WeightRack',V3(1,7,1),5,3.5,-78,PAL.lightSteel,MAT.Metal)
- G('WeightBar',V3(13,.35,.35),5,6.8,-78,PAL.lightSteel,MAT.Metal)
- for _,x in ipairs({-1,0,1}) do G('WeightPlate',V3(.65,3,3),5+x*5,6.8,-78,RGB(32,38,44),MAT.Metal) end
- G('TreadmillDeck',V3(8,.7,13),12,1,-83,RGB(48,54,60),MAT.Metal)
- G('TreadmillBelt',V3(7,.15,11),12,1.45,-83,RGB(18,22,26),MAT.Rubber)
- G('TreadmillConsole',V3(7,5,.6),12,4,-76,PAL.darkSteel,MAT.Metal)
- for _,spec in ipairs({{'Punch bag',-11,-79},{'Weight training',0,-78},{'Agility treadmill',12,-83}}) do
+ local sign=G('GymSignGlow',V3(16,2,.15),0,9.5,-77.55,PAL.cyan,MAT.Neon); sign.CanCollide=false
+ G('PunchBagChain',V3(.25,3,.25),-11,10,-58,PAL.lightSteel,MAT.Metal)
+ G('PunchBag',V3(2.8,6,2.8),-11,6.5,-58,RGB(150,42,48),MAT.Fabric)
+ G('PunchBagBase',V3(5,.25,5),-11,.5,-58,RGB(82,86,90),MAT.Rubber)
+ G('WeightBenchBase',V3(9,1,2.5),0,2,-57,RGB(62,74,82),MAT.Metal)
+ G('WeightBenchPad',V3(8,.8,3),0,2.9,-57,RGB(38,76,104),MAT.Fabric)
+ G('WeightRack',V3(1,7,1),5,3.5,-57,PAL.lightSteel,MAT.Metal)
+ G('WeightBar',V3(13,.35,.35),5,6.8,-57,PAL.lightSteel,MAT.Metal)
+ for _,x in ipairs({-1,0,1}) do G('WeightPlate',V3(.65,3,3),5+x*5,6.8,-57,RGB(32,38,44),MAT.Metal) end
+ G('TreadmillDeck',V3(8,.7,13),12,1,-62,RGB(48,54,60),MAT.Metal)
+ G('TreadmillBelt',V3(7,.15,11),12,1.45,-62,RGB(18,22,26),MAT.Rubber)
+ G('TreadmillConsole',V3(7,5,.6),12,4,-55,PAL.darkSteel,MAT.Metal)
+ for _,spec in ipairs({{'Punch bag',-11,-58},{'Weight training',0,-57},{'Agility treadmill',12,-62}}) do
   local anchor=G(spec[1]..'PromptAnchor',V3(2,2,2),spec[2],2,spec[3],PAL.cyan,MAT.Neon); anchor.Transparency=1; anchor.CanCollide=false
   local prompt=Instance.new('ProximityPrompt'); prompt.ActionText='Train'; prompt.ObjectText=spec[1]; prompt.HoldDuration=.15; prompt.MaxActivationDistance=12; prompt.RequiresLineOfSight=false; prompt.Parent=anchor
   prompt.Triggered:Connect(function(plr) OpenStation:FireClient(plr,'Training') end)
  end
- local board=G('LeagueBoard',V3(12,8,.7),0,5,-96,RGB(35,48,56),MAT.Metal)
+ local board=G('LeagueBoard',V3(12,8,.7),0,5,-75,RGB(35,48,56),MAT.Metal)
  label(board,Enum.NormalId.Back,'ROBOT FIGHT LEAGUE',PAL.gold,Enum.Font.GothamBlack)
  local pp=Instance.new('ProximityPrompt'); pp.ActionText='View ranks'; pp.ObjectText='Robot Fight League'; pp.HoldDuration=.15; pp.MaxActivationDistance=14; pp.RequiresLineOfSight=false; pp.Parent=board
  pp.Triggered:Connect(function(plr) OpenStation:FireClient(plr,'League') end)
@@ -1033,6 +1034,12 @@ do
  local top=ball(yard,'TotemCore',3.2,CF(0,Y0+17.5,16),PAL.cyan,MAT.Neon); top.CanCollide=false; glow(top,PAL.cyan,1.4,40)
  for _,a in ipairs({0,90,180,270}) do part(yard,'TotemFin',V3(.8,9,2.6),CF(0,Y0+5.6,16)*ANG(0,RAD(a),0)*CF(0,0,3.6),PAL.crimson,MAT.Metal) end
 end
+-- Depot kiosk
+local depot=part(yard,'DepotKiosk',V3(8,7,2),CF(0,Y0+3.5,55),PAL.darkSteel,MAT.Metal)
+local depotScreen=deco(yard,'DepotScreen',V3(6,4,.2),CF(0,Y0+4,53.85),PAL.cyan,MAT.Neon); glow(depotScreen,PAL.cyan,1.1,18)
+label(depotScreen,Enum.NormalId.Front,'DEPOT • UNLOAD',Color3.new(1,1,1),Enum.Font.GothamBlack)
+local depotPrompt=Instance.new('ProximityPrompt'); depotPrompt.ActionText='Unload'; depotPrompt.ObjectText='Scrapyard Depot'; depotPrompt.HoldDuration=.2; depotPrompt.MaxActivationDistance=14; depotPrompt.RequiresLineOfSight=false; depotPrompt.Parent=depot
+depotPrompt.Triggered:Connect(function(plr) local d=state(plr); if d then d.carriedUnits=0; notify(plr,'SALVAGE STORED • backpack cleared'); send(plr) end end)
 -- spawn pads
 local spawnPads={}
 for i,x in ipairs({-14,0,14}) do
@@ -1238,8 +1245,10 @@ local function addLoot(biome,pos,amount)
  local pp=Instance.new('ProximityPrompt'); pp.ActionText='Recover'; pp.ObjectText=item..' • '..biome; pp.HoldDuration=.45; pp.MaxActivationDistance=9; pp.Parent=anchor
  pp.Triggered:Connect(function(plr)
   local d=state(plr); if not d then return end
-  local key=anchor:GetAttribute('Item'); d.materials[key]=(d.materials[key] or 0)+(anchor:GetAttribute('Amount') or 1); d.xp+=2
-  notify(plr,'Recovered '..tostring(anchor:GetAttribute('Amount'))..' '..key); send(plr); model:Destroy()
+  local key=anchor:GetAttribute('Item'); local amount=anchor:GetAttribute('Amount') or 1; local capacity=carryCapacity(d)
+  if (d.carriedUnits or 0)+amount>capacity then notify(plr,'BACKPACK FULL • return to the depot or upgrade your pack/transport'); return end
+  d.materials[key]=(d.materials[key] or 0)+amount; d.carriedUnits=(d.carriedUnits or 0)+amount; d.xp+=2
+  notify(plr,'Recovered '..tostring(amount)..' '..key..' • '..d.carriedUnits..'/'..capacity..' carried'); send(plr); model:Destroy()
  end)
  return model
 end
@@ -1547,7 +1556,9 @@ local function makeCompanion(plr)
    local ch=plr.Character; local root=ch and ch:FindFirstChild('HumanoidRootPart')
    if root and not plr:GetAttribute('MenuPaused') then
     local velocity=root.AssemblyLinearVelocity; local flat=V3(velocity.X,0,velocity.Z)
-    local movingPlayer=flat.Magnitude>1.6; local moving=false
+    local trainingMode=d and d.trainingMode
+    if trainingMode then local p=({['Punch bag']=V3(-11,Y0,-58),['Weight training']=V3(0,Y0,-57),['Agility treadmill']=V3(12,Y0,-62)})[trainingMode] or V3(0,Y0,-57); cur=V3(p.X,groundY(p.X,p.Z),p.Z); yaw=0 end
+    local movingPlayer=flat.Magnitude>1.6 and not trainingMode; local moving=false
     -- Follow travel direction only. Looking around cannot move the companion.
     if movingPlayer then
      -- Filter small direction changes from uneven character physics so the
@@ -1567,16 +1578,18 @@ local function makeCompanion(plr)
      cur=V3(cur.X,groundY(cur.X,cur.Z),cur.Z)
      if moving then yaw=turnToward(yaw,math.atan2(-travelDir.X,-travelDir.Z),math.min(1,dt*4)) end
     end
-    local foe=nil; local nearest=48
+    local foe=nil; local foeCore=nil; local nearest=90
     for _,enemy in ipairs(enemyFolder:GetChildren()) do
      local ecore=enemy:FindFirstChild('Torso'); local eh=enemy:FindFirstChildOfClass('Humanoid')
      if enemy:GetAttribute('TargetedBy')==plr.UserId and ecore and eh and eh.Health>0 then
-      local dd=(ecore.Position-root.Position).Magnitude
-      if dd<nearest then nearest=dd; foe=eh end
+      local dd=(ecore.Position-cur).Magnitude
+      if dd<nearest then nearest=dd; foe=eh; foeCore=ecore end
      end
     end
-    if foe and nearest<38 and not atk and os.clock()-(model:GetAttribute('LastStrike') or 0)>1.5 then
-     model:SetAttribute('LastStrike',os.clock()); atk={t=0,hit=false}
+    if foe and foeCore and not trainingMode then
+     local delta=V3(foeCore.Position.X-cur.X,0,foeCore.Position.Z-cur.Z)
+     if delta.Magnitude>5 then local step=math.min(22*dt,delta.Magnitude-4); cur=cur+delta.Unit*step; cur=V3(cur.X,groundY(cur.X,cur.Z),cur.Z); moving=true; yaw=turnToward(yaw,math.atan2(-delta.X,-delta.Z),dt*6)
+     elseif not atk and os.clock()-(model:GetAttribute('LastStrike') or 0)>1.25 then model:SetAttribute('LastStrike',os.clock()); atk={t=0,hit=false} end
     end
     if atk then
      atk.t+=dt
@@ -1675,7 +1688,7 @@ local function spawnBike(plr,kind)
  end)
  -- This bike is driven by the server loop below. Keep physics ownership on
  -- the server so a seated player's client cannot overwrite scripted velocity.
- pcall(function() root:SetNetworkOwner(nil) end)
+ pcall(function() root:SetNetworkOwner(plr) end)
  local speed=moto and 36 or 19
  local turnRate=moto and 1.65 or 1.35
  local last=os.clock()
@@ -1711,6 +1724,12 @@ local function spawnBike(plr,kind)
  end)
 end
 
+local bikeInput={}
+DriveBike.OnServerEvent:Connect(function(plr,throttle,steer)
+ local bike=vehicleFolder:FindFirstChild(tostring(plr.UserId)); local seat=bike and bike:FindFirstChild('DriveSeat'); local hum=plr.Character and plr.Character:FindFirstChildOfClass('Humanoid')
+ if not seat or not hum or seat.Occupant~=hum or plr:GetAttribute('MenuPaused') then bikeInput[plr]=nil; return end
+ bikeInput[plr]={throttle=math.clamp(tonumber(throttle) or 0,-1,1),steer=math.clamp(tonumber(steer) or 0,-1,1)}
+end)
 local lastAttack={}
 Attack.OnServerEvent:Connect(function(plr,combo)
  if plr:GetAttribute('MenuPaused') then return end
@@ -1745,12 +1764,13 @@ local recipes={
 }
 local baseCosts={[2]={Scrap=80,Steel=25,Bolts=35},[3]={Steel=90,Copper=60,Processor=12},[4]={Titanium=100,['Power Cell']=60,['Cryo Circuit']=30},[5]={['Plasma Core']=50,['Rare Processor']=35,Titanium=150}}
 local function fresh()
- return {materials={Scrap=0,Bolts=0,Copper=0,Rubber=0,Battery=0,Steel=0,Silicon=0,['Heat Alloy']=0,['Power Cell']=0,Titanium=0,['Cryo Circuit']=0,Processor=0,['Plasma Core']=0,['Rare Processor']=0},robots={},activeRobot='Scrapling',baseLevel=1,xp=0,transport='None',training={Strength=0,Stamina=0,Agility=0},trainingMode=nil,leagueRank=1,leagueWins=0}
+ return {materials={Scrap=0,Bolts=0,Copper=0,Rubber=0,Battery=0,Steel=0,Silicon=0,['Heat Alloy']=0,['Power Cell']=0,Titanium=0,['Cryo Circuit']=0,Processor=0,['Plasma Core']=0,['Rare Processor']=0},robots={},activeRobot='Scrapling',baseLevel=1,xp=0,transport='None',packLevel=1,carriedUnits=0,training={Strength=0,Stamina=0,Agility=0},trainingMode=nil,leagueRank=1,leagueWins=0}
 end
 send=function(plr) if playerData[plr] then StateChanged:FireClient(plr,pack(playerData[plr])) end end
 local biomesPublic={}
 for name,b in pairs(biomeInfo) do biomesPublic[name]={level=b.level,desc=b.desc,materials=b.materials} end
-pack=function(d) return {materials=d.materials,robots=d.robots,activeRobot=d.activeRobot,baseLevel=d.baseLevel,xp=d.xp,transport=d.transport or 'None',training=d.training or {Strength=0,Stamina=0,Agility=0},trainingMode=d.trainingMode,leagueRank=d.leagueRank or 1,leagueWins=d.leagueWins or 0,unlimitedSupplies=UNLIMITED_SUPPLIES,recipes=recipes,baseCosts=baseCosts,biomes=biomesPublic} end
+local function carryCapacity(d) return 30+((d.packLevel or 1)-1)*15+((d.transport=='Pushbike') and 40 or ((d.transport=='Motorbike') and 100 or ((d.transport=='Car') and 220 or 0))) end
+pack=function(d) return {materials=d.materials,robots=d.robots,activeRobot=d.activeRobot,baseLevel=d.baseLevel,xp=d.xp,transport=d.transport or 'None',packLevel=d.packLevel or 1,carriedUnits=d.carriedUnits or 0,carryCapacity=carryCapacity(d),training=d.training or {Strength=0,Stamina=0,Agility=0},trainingMode=d.trainingMode,leagueRank=d.leagueRank or 1,leagueWins=d.leagueWins or 0,unlimitedSupplies=UNLIMITED_SUPPLIES,recipes=recipes,baseCosts=baseCosts,biomes=biomesPublic} end
 local function hasCost(d,c) if UNLIMITED_SUPPLIES then return true end; for k,v in pairs(c) do if (d.materials[k] or 0)<v then return false,k,v end end return true end
 local function spend(d,c) if UNLIMITED_SUPPLIES then return end; for k,v in pairs(c) do d.materials[k]=(d.materials[k] or 0)-v end end
 
