@@ -63,6 +63,8 @@ local xpBack=make('Frame',{Position=UDim2.fromOffset(14,32),Size=UDim2.new(1,-28
 local xpFill=make('Frame',{Size=UDim2.fromScale(0,1),BackgroundColor3=T.accent,BorderSizePixel=0},xpBack); corner(xpFill,4)
 local xpText=make('TextLabel',{BackgroundTransparency=1,Position=UDim2.fromOffset(14,42),Size=UDim2.new(1,-28,0,14),Text='0 XP',TextColor3=T.sub,Font=FONT,TextSize=11,TextXAlignment=Enum.TextXAlignment.Left},strip)
 local hint=make('TextLabel',{AnchorPoint=Vector2.new(.5,1),Position=UDim2.new(.5,0,1,-18),Size=UDim2.fromOffset(520,20),BackgroundTransparency=1,Text='B  WORKSHOP      E  INTERACT      CLICK  STRIKE',TextColor3=Color3.new(1,1,1),TextTransparency=.35,TextStrokeTransparency=.7,Font=FONTB,TextSize=12},hud)
+local tutorialPanel=make('Frame',{Name='FirstObjective',AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,22),Size=UDim2.new(0,math.min(620,workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize.X-32 or 620),0,62),BackgroundColor3=T.bg,BackgroundTransparency=.12,ZIndex=8},hud); corner(tutorialPanel,10); stroke(tutorialPanel,T.good,1.5,.1)
+local tutorialText=make('TextLabel',{BackgroundTransparency=1,Position=UDim2.fromOffset(16,7),Size=UDim2.new(1,-32,1,-14),Text='FIRST JOB  •  Find the GREEN FREE STARTER HEAD CONVEYOR plate on your plot. Walk onto it and press E.',TextColor3=T.text,Font=FONTB,TextSize=14,TextWrapped=true,TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Center,ZIndex=9},tutorialPanel)
 local toast=make('TextLabel',{Name='Toast',AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,-60),Size=UDim2.fromOffset(460,44),BackgroundColor3=T.bg,BackgroundTransparency=.1,TextColor3=T.text,Font=FONTB,TextSize=15,Text='',TextWrapped=true,Visible=false,ZIndex=20},gui)
 corner(toast,10); stroke(toast,T.accent,1.2,.35)
 local openButton=make('TextButton',{Name='OpenMenu',AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-22,0,22),Size=UDim2.fromOffset(160,42),BackgroundColor3=T.panel,Text='B   WORKSHOP',TextColor3=T.text,Font=FONTB,TextSize=14,AutoButtonColor=false},gui)
@@ -149,7 +151,7 @@ refresh=function()
  clearBody()
  if selected=='Overview' then
   heading('YOUR SCRAPYARD')
-  para('Base level '..state.baseLevel..'   ·   '..state.xp..' XP   ·   Active robot: '..state.activeRobot,T.text,22)
+  para('Base level '..tostring(state.baseLevel or 1)..'   ·   '..tostring(state.xp or 0)..' XP   ·   Active robot: '..tostring(state.activeRobot or 'Scrapling'),T.text,22)
   para('Your personal factory plot is a safe home. Build production lines, customise your companion and prepare for expeditions. The ScrapDome is the public fight landmark.',nil,46)
   local plotPositions={{0,-520},{495,-160},{305,420},{-305,420},{-495,-160}}
   local myPlot=plotPositions[tonumber(player:GetAttribute('FactoryPlot')) or 1] or plotPositions[1]
@@ -452,9 +454,22 @@ local applyArmTheme
 local lastRobot=nil
 local function updateHud()
  if not state then return end
- stripTitle.Text='BASE LV '..state.baseLevel..'  ·  '..string.upper(state.activeRobot)
- xpFill.Size=UDim2.fromScale((state.xp%100)/100,1); xpText.Text=state.xp..' XP'
- if state.activeRobot~=lastRobot then lastRobot=state.activeRobot; if applyArmTheme then applyArmTheme(robotTheme[state.activeRobot] or 'default') end end
+ local level=tonumber(state.baseLevel) or 1
+ local robot=tostring(state.activeRobot or 'SCRAPLING')
+ local xp=tonumber(state.xp) or 0
+ stripTitle.Text='BASE LV '..level..'  ·  '..string.upper(robot)
+ xpFill.Size=UDim2.fromScale((xp%100)/100,1); xpText.Text=tostring(xp)..' XP'
+ if robot~=lastRobot then lastRobot=robot; if applyArmTheme then applyArmTheme(robotTheme[robot] or 'default') end end
+ if tutorialText then
+  local brain=tostring(state.brainType or 'Unassigned')
+  if state.inExpedition then
+   tutorialText.Text='CURRENT OBJECTIVE  •  LOOT THE CITY, THEN OPEN B > EXPEDITION AND EXTRACT. Your carried salvage is at risk.'
+  elseif brain=='Unassigned' then
+   tutorialText.Text='FIRST JOB  •  Find the GREEN FREE STARTER HEAD CONVEYOR plate on your plot. Walk onto it and press E. Then choose your robot brain.'
+  else
+   tutorialText.Text='NEXT JOB  •  Press B, choose EXPEDITION, then DEPLOY. Search for Scrap, Bolts, Copper and Batteries. Extract before returning to build.'
+  end
+ end
 end
 StateChanged.OnClientEvent:Connect(updateHud)
 
