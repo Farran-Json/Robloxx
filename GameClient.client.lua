@@ -198,6 +198,17 @@ refresh=function()
   para('Upgrade the physical yard from a shack into a full robot warehouse. Every upgrade adds visible structures to the central yard.',nil,44)
   local baseLevel=math.max(1,tonumber(state.baseLevel) or 1); local nextLevel=baseLevel+1; local cost=state.baseCosts and state.baseCosts[nextLevel]
   if cost then card('Upgrade to level '..nextLevel,'Required: '..fmtCost(cost),'Upgrade',function() act('UpgradeBase') end,T.good) else para('MAXIMUM LEVEL REACHED  ·  ROBOT WAREHOUSE',T.good,30) end
+  heading('BUILD YOUR FACTORY • TYCOON')
+  para('Buy machines with scavenged materials. Purchased machines appear on your personal plot. Load the required inputs, start a cycle, then collect the output in depot storage.',T.sub,54)
+  local machineOrder={'Extractor','PartsDropper','AssemblyLine','UpgradeCradle','Refinery','ResearchLab'}
+  for _,machine in ipairs(machineOrder) do
+   local def=(state.factoryMachineDefs or {})[machine]; local owned=(state.factoryMachines or {})[machine]==true; local running=(state.factoryRunning or {})[machine]==true
+   if def then
+    local canRun=(machine=='Extractor' or machine=='PartsDropper' or machine=='Refinery')
+    local desc=def.desc..(owned and (running and '\\nPRODUCTION RUNNING • output in 20 seconds.' or '\\nInstalled on your personal plot.') or ('\\nPurchase cost: '..fmtCost(def.cost)))
+    card(def.title,desc,owned and (canRun and (running and 'RUNNING' or 'START CYCLE') or 'OWNED') or 'BUY MACHINE',function() if owned then if canRun then act('StartFactoryMachine',machine) end else act('BuyFactoryMachine',machine) end end,owned and T.good or T.accent,owned and (not canRun or running))
+   end
+  end
   local stages={'Scrapyard shack','Covered workshop bays','Gantry crane and chimneys','Robot assembly line','Robot warehouse gate and floodlights'}
   for i,s in ipairs(stages) do para((i<=baseLevel and '✓  ' or '○  ')..'Level '..i..'  —  '..s,(i<=baseLevel) and T.text or T.sub,24) end
  elseif selected=='Vehicles' then
