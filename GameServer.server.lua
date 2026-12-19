@@ -2049,15 +2049,24 @@ local function animateFactoryCycle(plr,name,duration)
  local deadline=os.clock()+(duration or 20)
  task.spawn(function()
   while os.clock()<deadline and model.Parent do
-   for _,roller in ipairs(model:GetChildren()) do if roller.Name=='ConveyorRoller' then roller.CFrame=roller.CFrame*ANG(RAD(24),0,0) end end
-   local pivot=model:GetPivot().Position; local item=part(model,'MovingWorkpiece',V3(1.4,1.1,1.4),CF(pivot.X,Y0+3.35,pivot.Z+8),PAL.gold,MAT.Metal); item.CanCollide=false
+   for _,roller in ipairs(model:GetChildren()) do if roller.Name=='ConveyorRoller' then roller.CFrame=roller.CFrame*ANG(RAD(12),0,0) end end
+   task.wait(.05)
+  end
+ end)
+ task.spawn(function()
+  while os.clock()<deadline and model.Parent do
+   local pivot=model:GetPivot().Position
+   local item=part(model,'MovingWorkpiece',V3(1.4,1.1,1.4),CF(pivot.X,Y0+3.35,pivot.Z+8),PAL.gold,MAT.Metal); item.CanCollide=false
    local tween=TweenService:Create(item,TweenInfo.new(3.2,Enum.EasingStyle.Linear),{CFrame=CF(pivot.X,Y0+3.35,pivot.Z-6)}); tween:Play(); tween.Completed:Wait(); if item.Parent then item:Destroy() end
    task.wait(.15)
   end
  end)
  task.spawn(function()
   local arm=model:FindFirstChild('RobotArmUpper'); if not arm then return end; local home=arm.CFrame
-  while os.clock()<deadline and arm.Parent do local down=home*ANG(RAD(28),0,RAD(22)); local t1=TweenService:Create(arm,TweenInfo.new(.55,Enum.EasingStyle.Sine),{CFrame=down}); t1:Play(); t1.Completed:Wait(); local t2=TweenService:Create(arm,TweenInfo.new(.55,Enum.EasingStyle.Sine),{CFrame=home}); t2:Play(); t2.Completed:Wait() end
+  while os.clock()<deadline and arm.Parent do
+   local down=home*ANG(RAD(28),0,RAD(22)); local t1=TweenService:Create(arm,TweenInfo.new(.55,Enum.EasingStyle.Sine),{CFrame=down}); t1:Play(); t1.Completed:Wait()
+   local t2=TweenService:Create(arm,TweenInfo.new(.55,Enum.EasingStyle.Sine),{CFrame=home}); t2:Play(); t2.Completed:Wait()
+  end
  end)
 end
 
