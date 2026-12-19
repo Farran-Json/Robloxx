@@ -1460,47 +1460,100 @@ end
 local function spawnBike(plr,kind)
  local oldBike=vehicleFolder:FindFirstChild(tostring(plr.UserId)); if oldBike then oldBike:Destroy() end
  local ch=plr.Character; local charRoot=ch and ch:FindFirstChild('HumanoidRootPart')
- local spawnPos=charRoot and (charRoot.CFrame*CF(5,0,-7)).Position or V3(0,3,-8)
+ local spawnPos=charRoot and (charRoot.CFrame*CF(7,0,-8)).Position or V3(0,3,-8)
  local yaw=charRoot and RAD(charRoot.Orientation.Y) or 0
  local moto=(kind=='Motorbike')
  local model=Instance.new('Model'); model.Name=tostring(plr.UserId); model.Parent=vehicleFolder
  local body=moto and RGB(214,92,42) or RGB(70,128,150)
- local root=part(model,'BikeFrame',V3(1.6,1,6.4),CF(spawnPos+V3(0,2,0))*ANG(0,yaw,0),PAL.darkSteel,MAT.Metal,false); root.CanCollide=true; model.PrimaryPart=root
+ -- Keep the chassis upright and low. The invisible undertray is the only
+ -- ground-contact surface; the wheels are visual, so they cannot lever the
+ -- narrow motorcycle over when it spawns or crosses uneven geometry.
+ local root=part(model,'BikeFrame',V3(2.2,.8,5.8),CF(spawnPos+V3(0,2.5,0))*ANG(0,yaw,0),PAL.darkSteel,MAT.Metal,false)
+ root.CanCollide=false; root.Massless=false; model.PrimaryPart=root
  local function welded(name,size,offset,color,mat,shape,rot)
-  local p=part(model,name,size,root.CFrame*CF(offset)*(rot or CF()),color,mat,false); if shape then p.Shape=shape end; p.CanCollide=false
-  local w=Instance.new('WeldConstraint'); w.Part0=root; w.Part1=p; w.Parent=root; return p
+  local p=part(model,name,size,root.CFrame*CF(offset)*(rot or CF()),color,mat,false)
+  if shape then p.Shape=shape end
+  p.CanCollide=false; p.Massless=true
+  local w=Instance.new('WeldConstraint'); w.Part0=root; w.Part1=p; w.Parent=root
+  return p
  end
- local seat=welded('RiderSeat',V3(1.8,.5,2.8),V3(0,1.9,.6),PAL.ink,MAT.Fabric)
- local vs=Instance.new('VehicleSeat'); vs.Name='DriveSeat'; vs.Size=V3(2,1,2); vs.CFrame=root.CFrame*CF(0,1.5,0); vs.Transparency=1; vs.CanCollide=false; vs.Parent=model
+ local undertray=part(model,'GroundStabilizer',V3(2.6,.28,4.8),root.CFrame*CF(0,-1.55,0),PAL.darkSteel,MAT.Metal,false)
+ undertray.Transparency=1; undertray.CanCollide=true; undertray.Massless=true
+ local uw=Instance.new('WeldConstraint'); uw.Part0=root; uw.Part1=undertray; uw.Parent=root
+ welded('RiderSeat',V3(1.65,.42,2.3),V3(0,1.12,.55),PAL.ink,MAT.Fabric)
+ local vs=Instance.new('VehicleSeat'); vs.Name='DriveSeat'; vs.Size=V3(1.8,.7,1.8)
+ vs.CFrame=root.CFrame*CF(0,1.25,.45); vs.Transparency=1; vs.CanCollide=false; vs.Massless=true; vs.Parent=model
  local sw=Instance.new('WeldConstraint'); sw.Part0=root; sw.Part1=vs; sw.Parent=root
- local tw=moto and 1.5 or 1
- for _,z in ipairs({-3,3}) do
-  local tyre=welded((z<0) and 'FrontWheel' or 'RearWheel',V3(tw,5,5),V3(0,-.5,z),PAL.ink,MAT.Rubber,Enum.PartType.Cylinder); tyre.CanCollide=true
-  welded('Rim',V3(tw+.1,3.4,3.4),V3(0,-.5,z),PAL.lightSteel,MAT.Metal,Enum.PartType.Cylinder)
-  welded('Hub',V3(tw+.2,.9,.9),V3(0,-.5,z),body,MAT.Metal,Enum.PartType.Cylinder)
-  welded('Fender',V3(tw+.5,.25,3.4),V3(0,2.5,z),body,MAT.Metal)
+ local wheelRadius=moto and 1.25 or 1.05
+ local wheelWidth=moto and .72 or .5
+ for _,z in ipairs({-2.15,2.15}) do
+  local tyre=welded((z<0) and 'FrontWheel' or 'RearWheel',V3(wheelWidth,wheelRadius*2,wheelRadius*2),V3(0,-.12,z),PAL.ink,MAT.Rubber,Enum.PartType.Cylinder)
+  tyre.CanCollide=false
+  welded((z<0) and 'FrontRim' or 'RearRim',V3(wheelWidth+.05,wheelRadius*1.35,wheelRadius*1.35),V3(0,-.12,z),PAL.lightSteel,MAT.Metal,Enum.PartType.Cylinder)
+  welded((z<0) and 'FrontHub' or 'RearHub',V3(wheelWidth+.1,.42,.42),V3(0,-.12,z),body,MAT.Metal,Enum.PartType.Cylinder)
+  welded('Fender',V3(wheelWidth+.3,.18,wheelRadius*1.7),V3(0,1.0,z),body,MAT.Metal)
  end
- welded('ForkL',V3(.3,3.4,.3),V3(-.6,.9,-3),PAL.lightSteel,MAT.Metal,nil,ANG(RAD(-14),0,0)); welded('ForkR',V3(.3,3.4,.3),V3(.6,.9,-3),PAL.lightSteel,MAT.Metal,nil,ANG(RAD(-14),0,0))
- welded('Handlebar',V3(5,.4,.4),V3(0,3,-2.6),PAL.darkSteel,MAT.Metal)
- for _,gx in ipairs({-2.5,2.5}) do welded('Grip',V3(.8,.6,.6),V3(gx,3,-2.6),PAL.ink,MAT.Rubber) end
- welded('FrameTop',V3(.4,.4,4.6),V3(0,1.2,-.2),body,MAT.Metal); welded('FrameDown',V3(.4,.4,3.6),V3(0,.3,-1.3),body,MAT.Metal,nil,ANG(RAD(-26),0,0))
- local head=welded('Headlight',V3(1,.9,.6),V3(0,2.4,-3.5),RGB(255,240,200),MAT.Neon); glow(head,RGB(255,236,190),1,36)
- welded('Taillight',V3(.8,.4,.3),V3(0,2,3.9),RGB(220,40,40),MAT.Neon)
+ welded('ForkL',V3(.22,2.5,.22),V3(-.42,.65,-2.0),PAL.lightSteel,MAT.Metal,nil,ANG(RAD(-12),0,0))
+ welded('ForkR',V3(.22,2.5,.22),V3(.42,.65,-2.0),PAL.lightSteel,MAT.Metal,nil,ANG(RAD(-12),0,0))
+ welded('Handlebar',V3(3.1,.25,.25),V3(0,2.15,-1.95),PAL.darkSteel,MAT.Metal)
+ for _,gx in ipairs({-1.65,1.65}) do welded('Grip',V3(.55,.38,.38),V3(gx,2.15,-1.95),PAL.ink,MAT.Rubber) end
+ welded('FrameTop',V3(.3,.3,3.7),V3(0,.85,-.1),body,MAT.Metal)
+ welded('FrameDown',V3(.3,.3,2.7),V3(0,.1,-.75),body,MAT.Metal,nil,ANG(RAD(-24),0,0))
+ welded('Headlight',V3(.65,.65,.45),V3(0,1.65,-2.55),RGB(255,240,200),MAT.Neon)
  if moto then
-  welded('EngineBlock',V3(2.2,2.2,2.6),V3(0,-.1,0),PAL.darkSteel,MAT.Metal); welded('FuelTank',V3(1.8,1.2,2.6),V3(0,2.1,-1.1),body,MAT.Metal)
-  welded('Exhaust',V3(.6,.6,3.4),V3(1.2,-.4,1.6),PAL.lightSteel,MAT.Metal,Enum.PartType.Cylinder,ANG(0,PI/2,0))
-  for _,mx in ipairs({-2.2,2.2}) do welded('Mirror',V3(.8,.5,.2),V3(mx,3.9,-2.6),PAL.darkSteel,MAT.Metal) end
- else welded('BatteryPack',V3(1.2,1.2,1.6),V3(0,0,.4),body,MAT.Metal) end
- local prompt=Instance.new('ProximityPrompt'); prompt.ActionText='Ride'; prompt.ObjectText=kind; prompt.MaxActivationDistance=10; prompt.Parent=root
- prompt.Triggered:Connect(function(p) if p==plr then vs:Sit(p.Character and p.Character:FindFirstChildOfClass('Humanoid')) end end)
- local speed=moto and 42 or 22
+  welded('EngineBlock',V3(1.45,1.25,1.6),V3(0,-.15,.15),PAL.darkSteel,MAT.Metal)
+  welded('FuelTank',V3(1.35,.8,1.7),V3(0,1.55,-.75),body,MAT.Metal)
+  welded('Exhaust',V3(.35,.35,2.3),V3(.82,-.25,.9),PAL.lightSteel,MAT.Metal,Enum.PartType.Cylinder,ANG(0,PI/2,0))
+  for _,mx in ipairs({-.9,.9}) do welded('Mirror',V3(.45,.35,.14),V3(mx,2.65,-1.95),PAL.darkSteel,MAT.Metal) end
+ else
+  welded('BatteryPack',V3(.9,.85,1.1),V3(0,.05,.45),body,MAT.Metal)
+ end
+ -- One-axis upright controller prevents the bike falling onto its side.
+ local uprightAttachment=Instance.new('Attachment'); uprightAttachment.Name='UprightAttachment'; uprightAttachment.Parent=root
+ local upright=Instance.new('AlignOrientation'); upright.Name='UprightStabilizer'
+ upright.Mode=Enum.OrientationAlignmentMode.OneAttachment
+ upright.Attachment0=uprightAttachment
+ upright.RigidityEnabled=false; upright.Responsiveness=24
+ upright.MaxTorque=10000000; upright.MaxAngularVelocity=18
+ upright.CFrame=ANG(0,yaw,0); upright.Parent=root
+ local prompt=Instance.new('ProximityPrompt'); prompt.ActionText='Ride'; prompt.ObjectText=kind
+ prompt.MaxActivationDistance=10; prompt.RequiresLineOfSight=false; prompt.Parent=root
+ prompt.Triggered:Connect(function(p)
+  if p==plr then
+   local hum=p.Character and p.Character:FindFirstChildOfClass('Humanoid')
+   if hum then vs:Sit(hum) end
+  end
+ end)
+ local speed=moto and 36 or 19
+ local turnRate=moto and 1.65 or 1.35
+ local last=os.clock()
  task.spawn(function()
   while model.Parent do
-   task.wait(.05)
-   if vs.Occupant and not plr:GetAttribute('MenuPaused') then
-    local throttle=vs.ThrottleFloat; local steer=vs.SteerFloat; local v=root.AssemblyLinearVelocity
-    root.AssemblyLinearVelocity=root.CFrame.LookVector*(throttle*speed)+V3(0,v.Y,0)
-    root.AssemblyAngularVelocity=V3(0,-steer*1.8,0)
+   task.wait(0.03)
+   if not model.Parent or not root.Parent then break end
+   local now=os.clock(); local dt=math.min(now-last,.1); last=now
+   local occupant=vs.Occupant
+   local throttle=0; local steer=0
+   if occupant and occupant.Parent==plr.Character and not plr:GetAttribute('MenuPaused') then
+    throttle=vs.ThrottleFloat; steer=vs.SteerFloat
+   end
+   local current=root.AssemblyLinearVelocity
+   if math.abs(throttle)>.02 then
+    local maxSpeed=throttle>0 and speed or speed*.42
+    local targetSpeed=throttle*maxSpeed
+    local speedAlpha=1-math.exp(-(moto and 3.8 or 4.8)*dt)
+    local currentForward=V3(current.X,0,current.Z)
+    local forwardSpeed=currentForward:Dot(root.CFrame.LookVector)
+    local nextSpeed=forwardSpeed+(targetSpeed-forwardSpeed)*speedAlpha
+    yaw-=steer*turnRate*math.clamp(math.abs(forwardSpeed)/speed,.18,1)*dt
+    upright.CFrame=ANG(0,yaw,0)
+    local target=root.CFrame.LookVector*nextSpeed
+    root.AssemblyLinearVelocity=V3(target.X,current.Y,target.Z)
+   else
+    local flat=V3(current.X,0,current.Z)
+    local slowed=flat*math.exp(-4.5*dt)
+    root.AssemblyLinearVelocity=V3(slowed.X,current.Y,slowed.Z)
+    upright.CFrame=ANG(0,yaw,0)
    end
   end
  end)
