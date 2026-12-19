@@ -1936,6 +1936,7 @@ local function onPlayer(plr)
  for material,amount in pairs(d.materials) do if type(amount)=='number' and amount>120 then d.materials[material]=120 end end
  if not d.robots.Scrapling then d.robots.Scrapling={power=8,level=1} end
  d.packLevel=d.packLevel or 1; d.carriedUnits=d.carriedUnits or 0; d.carriedMaterials=d.carriedMaterials or {}
+ d.packLevel=d.packLevel or 1; d.carriedUnits=d.carriedUnits or 0; d.carriedMaterials=d.carriedMaterials or {}; d.assemblyBusy=nil
  d.training=d.training or {Strength=0,Stamina=0,Agility=0}; d.leagueRank=d.leagueRank or 1; d.leagueWins=d.leagueWins or 0; d.trainingMode=nil
  playerData[plr]=d
  spawnCounter+=1; local pad=spawnPads[(spawnCounter%3)+1]
@@ -1952,6 +1953,8 @@ local function onPlayer(plr)
 end
 Players.PlayerAdded:Connect(onPlayer)
 Players.PlayerRemoving:Connect(function(plr)
+ local d=playerData[plr]
+ if d and d.assemblyBusy then local r=recipes[d.assemblyBusy]; if r then d.robots[d.assemblyBusy]={power=r.power,level=1}; d.activeRobot=d.assemblyBusy; d.assemblyBusy=nil end end
  savePlayer(plr); playerData[plr]=nil; pausedAt[plr]=nil
  local c=companionFolder:FindFirstChild('Companion_'..plr.UserId); if c then c:Destroy() end
  local v=vehicleFolder:FindFirstChild(tostring(plr.UserId)); if v then v:Destroy() end
