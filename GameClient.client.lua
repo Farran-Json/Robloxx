@@ -99,6 +99,7 @@ corner(body,10); make('UIPadding',{PaddingTop=UDim.new(0,14),PaddingBottom=UDim.
 make('UIListLayout',{Padding=UDim.new(0,10),SortOrder=Enum.SortOrder.LayoutOrder},body)
 
 local tabs={'Overview','Inventory','Robots','Crafting','Base','Training','League','Vehicles','Refinery','Research','Biomes'}
+local tabLabels={Overview='HOME',Inventory='BACKPACK',Robots='ROBOT BAY',Crafting='BUILD LINE',Base='DEPOT',Training='GYM',League='FIGHT LEAGUE',Vehicles='GARAGE',Refinery='REFINERY',Research='RESEARCH',Biomes='REGIONS'}
 local tabButtons={}
 local order=0
 local function nextOrder() order+=1; return order end
@@ -153,7 +154,10 @@ refresh=function()
   card('Explore Snowlands','Frozen research  ·  Yuki Guardians  ·  titanium, cryo circuits, processors','Travel',function() teleportTo(0,690) end,RGB(130,214,240))
   card('Explore Firelands','Endgame foundries  ·  Oni Shoguns  ·  plasma cores and rare processors','Travel',function() teleportTo(-690,0) end,RGB(255,120,70))
  elseif selected=='Inventory' then
-  heading('SALVAGE INVENTORY')
+  heading('BACKPACK & SALVAGE')
+  para('Carrying '..tostring(state.carriedUnits or 0)..' / '..tostring(state.carryCapacity or 30)..' units • unload at the depot before heading out again.',T.accent,30)
+  card('Upgrade backpack','Mk '..tostring(state.packLevel or 1)..' • each upgrade adds 15 carrying spaces.','UPGRADE',function() act('UpgradePack') end,T.good,(state.packLevel or 1)>=5)
+  card('Unload load','Deposit your collected salvage and free your backpack.','UNLOAD',function() act('DepositLoad') end,T.accent)
   local grid=make('Frame',{BackgroundTransparency=1,Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,LayoutOrder=nextOrder(),ZIndex=4},body)
   make('UIGridLayout',{CellSize=UDim2.new(.333,-8,0,60),CellPadding=UDim2.fromOffset(8,8),SortOrder=Enum.SortOrder.Name},grid)
   local keys={}; for k in pairs(state.materials or {}) do table.insert(keys,k) end; table.sort(keys)
@@ -165,7 +169,10 @@ refresh=function()
   end
   if state.unlimitedSupplies then para('UNLIMITED SUPPLIES ENABLED  ·  crafting, upgrades and transport purchases do not consume resources.',T.good,34) end
  elseif selected=='Robots' then
-  heading('YOUR ROBOT BAY')
+  heading('ROBOT UPGRADE CRADLE')
+  para('Your active robot is laid out on the service cradle. The upgrade machine installs stronger systems and armour.',nil,38)
+  card('Upgrade '..tostring(state.activeRobot),'Increase power and Mk level. Cost scales with each upgrade.','UPGRADE',function() act('UpgradeRobot') end,T.good,((state.robots[state.activeRobot] or {}).level or 1)>=5)
+  heading('YOUR ROBOT COLLECTION')
   local names={}; for n in pairs(state.robots or {}) do table.insert(names,n) end; table.sort(names)
   for _,name in ipairs(names) do local r=state.robots[name]
    card(name,'Power '..r.power..'   ·   Tier '..r.level,name==state.activeRobot and 'Equipped' or 'Equip',function() act('EquipRobot',name) end,T.accent,name==state.activeRobot)
@@ -244,7 +251,7 @@ local function selectTab(name)
  refresh()
 end
 for i,t in ipairs(tabs) do
- local b=make('TextButton',{Name=t,LayoutOrder=i,Size=UDim2.new(1,0,0,38),BackgroundColor3=T.card,Text='   '..string.upper(t),TextColor3=T.sub,Font=FONTB,TextSize=12,TextXAlignment=Enum.TextXAlignment.Left,AutoButtonColor=false,ZIndex=4},nav)
+ local b=make('TextButton',{Name=t,LayoutOrder=i,Size=UDim2.new(1,0,0,38),BackgroundColor3=T.card,Text='   '..(tabLabels[t] or string.upper(t)),TextColor3=T.sub,Font=FONTB,TextSize=12,TextXAlignment=Enum.TextXAlignment.Left,AutoButtonColor=false,ZIndex=4},nav)
  corner(b,8); make('Frame',{Name='Bar',Size=UDim2.new(0,4,1,-12),Position=UDim2.fromOffset(0,6),BackgroundColor3=T.accent,BorderSizePixel=0,Visible=false,ZIndex=5},b)
  tabButtons[t]=b
  b.MouseEnter:Connect(function() if selected~=t then tween(b,.1,{BackgroundColor3=T.cardHover}) end end)
@@ -338,6 +345,21 @@ local function show()
  selectTab(selected)
 end
 local function toggle() if menuOpen then setMenuOpen(false) else show() end end
+local driveThrottle,driveSteer=0,0
+local function sendDrive() DriveBike:FireServer(driveThrottle,driveSteer) end
+local function drivingSeat() local ch=player.Character; local hum=ch and ch:FindFirstChildOfClass('Humanoid'); local seat=hum and hum.SeatPart; return seat and seat.Name=='DriveSeat' end
+UIS.InputBegan:Connect(function(input,processed)
+ if menuOpen or not drivingSeat() then return end
+ local k=input.KeyCode
+ if k==Enum.KeyCode.W or k==Enum.KeyCode.Up then driveThrottle=1 elseif k==Enum.KeyCode.S or k==Enum.KeyCode.Down then driveThrottle=-1 elseif k==Enum.KeyCode.A or k==Enum.KeyCode.Left then driveSteer=-1 elseif k==Enum.KeyCode.D or k==Enum.KeyCode.Right then driveSteer=1 else return end
+ sendDrive()
+end)
+UIS.InputEnded:Connect(function(input)
+ local k=input.KeyCode; local changed=false
+ if k==Enum.KeyCode.W or k==Enum.KeyCode.Up or k==Enum.KeyCode.S or k==Enum.KeyCode.Down then driveThrottle=0; changed=true end
+ if k==Enum.KeyCode.A or k==Enum.KeyCode.Left or k==Enum.KeyCode.D or k==Enum.KeyCode.Right then driveSteer=0; changed=true end
+ if changed then sendDrive() end
+end)
 openButton.MouseButton1Click:Connect(toggle); closeBtn.MouseButton1Click:Connect(function() setMenuOpen(false) end)
 if SetPaused then SetPaused.OnClientEvent:Connect(function(on) if on==false and menuOpen then setMenuOpen(false) end end) end
 player.CharacterAdded:Connect(function() if menuOpen then setMenuOpen(false) end end)
