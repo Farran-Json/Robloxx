@@ -923,6 +923,15 @@ for _,bx in ipairs(BLOCKS) do for _,bz in ipairs(BLOCKS) do
 end end
 streetMarkings()
 cityProps()
+-- Outer urban belt: six additional mixed-use blocks extend the city beyond its original 5x5 core.
+for _,bx in ipairs({-440,440}) do
+ for _,bz in ipairs({-220,0,220}) do
+  cityBlock(bx,bz)
+  for _,sx in ipairs({-1,1}) do for _,sz in ipairs({-1,1}) do
+   Prop.streetLight(propFolder,CF(bx+sx*76,LOT,bz+sz*76)*ANG(0,sx>0 and 0 or PI,0),true)
+  end end
+ end
+end
 ------------------------------------------------------------------------------------------
 -- CENTRAL SCRAPYARD HUB  (block 0,0)
 ------------------------------------------------------------------------------------------
