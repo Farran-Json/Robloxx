@@ -207,24 +207,18 @@ refresh=function()
   end
  elseif selected=='Base' then
   heading('YOUR PERSONAL FACTORY')
-  para('This is your protected home plot. Every player receives the same flat footprint, six marked production bays, a material warehouse and a robot service cradle. Expand it with real structures and faster production.',nil,54)
-  local baseLevel=math.max(1,tonumber(state.baseLevel) or 1); local nextLevel=baseLevel+1; local cost=state.baseCosts and state.baseCosts[nextLevel]
-  if cost then card('Upgrade to level '..nextLevel,'Required: '..fmtCost(cost),'Upgrade',function() act('UpgradeBase') end,T.good) else para('MAXIMUM LEVEL REACHED  ·  ROBOT WAREHOUSE',T.good,30) end
-  heading('BUILD YOUR FACTORY • TYCOON')
-  para('Buy machines with scavenged materials. Purchased machines appear on your personal plot. Load the listed inputs, watch the conveyor and robotic arms work, then collect the output in warehouse storage.',T.sub,54)
-  para('RECOMMENDED BUILD ORDER  ·  Extractor → Refinery → Parts Press → Assembly Line → Upgrade Cradle → Research Lab. Search the listed locations and bring materials back before purchasing each station.',T.accent,54)
-  local machineOrder={'Extractor','Refinery','PartsDropper','AssemblyLine','UpgradeCradle','ResearchLab'}
-  for _,machine in ipairs(machineOrder) do
-   local def=(state.factoryMachineDefs or {})[machine]; local owned=(state.factoryMachines or {})[machine]==true; local running=(state.factoryRunning or {})[machine]==true
-   if def then
-    local canRun=(machine=='Extractor' or machine=='PartsDropper' or machine=='Refinery')
-    local stock=state.materials or {}; local missing={}; for material,amount in pairs(def.cost or {}) do local have=tonumber(stock[material]) or 0; if have<amount then table.insert(missing,material..' '..tostring(have)..'/'..tostring(amount)) end end; table.sort(missing)
-     local desc=def.desc..'\nSEARCH: '..tostring(def.search or 'Explore the world')..'\nINPUT: '..tostring(def.input or 'See recipe')..'\nOUTPUT: '..tostring(def.output or 'See blueprint')..(owned and (running and '\nPRODUCTION RUNNING • conveyor active.' or '\nINSTALLED • personal plot.') or ('\nBUILD COST: '..fmtCost(def.cost)..(#missing>0 and '\nSTILL NEED: '..table.concat(missing,', ') or '\nREADY TO PURCHASE')))
-    card(def.title,desc,owned and (canRun and (running and 'RUNNING' or 'START CYCLE') or 'OWNED') or 'BUY MACHINE',function() if owned then if canRun then act('StartFactoryMachine',machine) end else act('BuyFactoryMachine',machine) end end,owned and T.good or T.accent,owned and (not canRun or running))
-   end
-  end
-  local stages={'Starter workshop shell','Roof canopy and factory lighting','Overhead gantry crane','Expanded parts storage racks','Second automated conveyor lane'}
-  for i,stage in ipairs(stages) do para((i<=baseLevel and '✓  ' or '○  ')..'LEVEL '..i..'  —  '..stage,(i<=baseLevel) and T.text or T.sub,24) end
+  para('Build on the factory floor, not in this menu. Walk to the glowing purchase plates and press E. Each plate is labelled. Your first Head Conveyor is FREE.',nil,58)
+  heading('YOUR FIRST JOB')
+  para('1  Claim the FREE STARTER HEAD CONVEYOR.\n2  Choose your robot brain.\n3  Deploy into the city and search for Scrap, Bolts, Copper and Batteries.\n4  Extract safely and return to your factory.\n5  Use the floor plates to buy your next machines.',T.accent,100)
+  heading('WHAT TO SCAVENGE')
+  para('Scrap + Bolts: roadside wrecks and workshops\nCopper + Batteries: garages, vehicles and electrical cabinets\nSteel: industrial yards and warehouses\nProcessors + Silicon: offices, labs and electronics rooms',T.text,88)
+  para('Physical floor plates handle factory purchases and upgrades. Use the menu for inventory and robot information.',T.sub,48)
+ elseif selected=='HeadLine' then
+  heading('CHOOSE YOUR ROBOT BRAIN')
+  para('Your first head defines how your companion reads the battlefield. Choose a combat personality; you can replace it later.',nil,54)
+  card('STRATEGIC','Reads enemy movement and improves counter-strike timing.','SELECT',function() act('ChooseBrain','Strategic') end,T.accent)
+  card('AGGRESSIVE','Presses opponents and favours heavy combinations.','SELECT',function() act('ChooseBrain','Aggressive') end,T.warn)
+  card('GUARDIAN','Prioritises blocking and protecting its owner.','SELECT',function() act('ChooseBrain','Guardian') end,T.good)
  elseif selected=='Vehicles' then
   heading('SCRAPYARD GARAGE')
   para('Start with a pushbike to cross the city and outer regions quicker. Reach Industrial yard level to unlock the motorbike. While seated: W/S accelerate or reverse, A/D steer. Pushbike adds 40 storage; motorbike adds 100.',nil,56)
