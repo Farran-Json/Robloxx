@@ -2017,6 +2017,33 @@ local prompt=Instance.new('ProximityPrompt'); prompt.ActionText='Manage machine'
  return model
 end
 renderFactoryMachine=spawnFactoryMachine
+local function spawnFactoryUpgrade(plr,level)
+ local slot=plr:GetAttribute('FactoryPlot'); local plot=slot and plotModels[slot]; local def=slot and plotDefs[slot]; if not plot or not def then return end
+ local old=plot:FindFirstChild('FactoryExpansion_'..level); if old then old:Destroy() end
+ local m=Instance.new('Model'); m.Name='FactoryExpansion_'..level; m.Parent=plot; local x,z=def.x,def.z
+ if level==2 then
+  part(m,'RoofCanopy',V3(98,1.2,76),CF(x,Y0+19,z-2),PAL.darkSteel,MAT.Metal)
+  for _,sx in ipairs({-47,47}) do for _,sz in ipairs({-36,32}) do part(m,'CanopyColumn',V3(1.6,19,1.6),CF(x+sx,Y0+9.5,z+sz),PAL.steel,MAT.Metal) end end
+  local lamp=deco(m,'FactoryRoofLight',V3(38,.3,2),CF(x,Y0+18.2,z-2),PAL.cyan,MAT.Neon); glow(lamp,PAL.cyan,1.1,44)
+ elseif level==3 then
+  for _,sx in ipairs({-43,43}) do part(m,'OverheadGantryLeg',V3(2.4,30,2.4),CF(x+sx,Y0+15,z-3),PAL.hazard,MAT.Metal) end
+  part(m,'OverheadGantryBeam',V3(88,2.5,3),CF(x,Y0+30,z-3),PAL.hazard,MAT.Metal)
+  local trolley=part(m,'GantryTrolley',V3(7,2,5),CF(x,Y0+28.5,z-3),PAL.darkSteel,MAT.Metal)
+  local cable=part(m,'GantryCable',V3(.35,12,.35),CF(x,Y0+21,z-3),PAL.lightSteel,MAT.Metal); cable.Shape=Enum.PartType.Cylinder
+  part(m,'GantryHook',V3(2,1,2),CF(x,Y0+14.5,z-3),PAL.gold,MAT.Metal)
+ elseif level==4 then
+  for _,sx in ipairs({-43,43}) do
+   part(m,'StorageRackFrame',V3(2,12,24),CF(x+sx,Y0+6,z+13),PAL.steel,MAT.Metal)
+   for _,y in ipairs({3,7,11}) do part(m,'StorageRackShelf',V3(8,.6,24),CF(x+sx*.82,Y0+y,z+13),PAL.darkSteel,MAT.Metal) end
+  end
+  local sign=part(m,'WarehouseExpansionSign',V3(22,4,.6),CF(x,Y0+12,z+40),PAL.ink,MAT.Metal); label(sign,Enum.NormalId.Back,'EXPANDED PARTS STORAGE',PAL.gold,Enum.Font.GothamBlack)
+ elseif level==5 then
+  part(m,'SecondAssemblyLane',V3(12,.5,62),CF(x,Y0+2.2,z-4),PAL.darkSteel,MAT.Metal)
+  for i=0,11 do local r=part(m,'SecondLaneRoller',V3(11,.5,.5),CF(x,Y0+2.5,z-33+i*5),PAL.steel,MAT.Metal); r.Shape=Enum.PartType.Cylinder; r.CFrame=r.CFrame*ANG(0,0,PI/2) end
+  local sign=part(m,'AutomationControl',V3(14,7,2),CF(x,Y0+4,z+39),PAL.darkSteel,MAT.Metal); label(sign,Enum.NormalId.Front,'AUTOMATION\nCONTROL',PAL.cyan,Enum.Font.GothamBlack)
+ end
+end
+
 local function animateFactoryCycle(plr,name,duration)
  local slot=plr:GetAttribute('FactoryPlot'); local plot=slot and plotModels[slot]; local model=plot and plot:FindFirstChild('Machine_'..name); if not model then return end
  local deadline=os.clock()+(duration or 20)
@@ -2111,7 +2138,7 @@ Action.OnServerInvoke=function(plr,action,arg)
   if not cycle or not (d.factoryMachines and d.factoryMachines[arg]) then return {ok=false,message='Purchase this machine first'} end
   d.factoryRunning=d.factoryRunning or {}; if d.factoryRunning[arg] then return {ok=false,message='Machine cycle already running'} end
   for k,v in pairs(cycle.input) do if (d.materials[k] or 0)<v and not d.ownerUnlimitedSupplies then return {ok=false,message='Load '..v..' '..k..' to start this machine'} end end
-  spend(d,cycle.input); d.factoryRunning[arg]=true; send(plr); animateFactoryCycle(plr,arg,20); notify(plr,arg..' started • watch the conveyor move your materials • 20 seconds')
+  spend(d,cycle.input); d.factoryRunning[arg]=true; send(plr); animateFactoryCycle(plr,arg,math.max(8,20-(d.baseLevel-1)*2)); notify(plr,arg..' started • conveyor running • '..tostring(math.max(8,20-(d.baseLevel-1)*2))..' seconds')
   task.delay(20,function() if plr.Parent and playerData[plr]==d and d.factoryRunning and d.factoryRunning[arg] then for k,v in pairs(cycle.output) do d.materials[k]=(d.materials[k] or 0)+v end; d.factoryRunning[arg]=nil; notify(plr,arg..' cycle complete • materials delivered to depot'); send(plr) end end)
   return {ok=true,message='Machine running • collect output in 20 seconds'}
  elseif action=='CraftRobot' then
@@ -2136,7 +2163,7 @@ Action.OnServerInvoke=function(plr,action,arg)
   local nextLevel=d.baseLevel+1; local cost=baseCosts[nextLevel]
   if not cost then return {ok=false,message='Your robot warehouse is fully upgraded'} end
   local ok,k,v=hasCost(d,cost); if not ok then return {ok=false,message='Need '..v..' '..k} end
-  spend(d,cost); d.baseLevel=nextLevel; refreshSharedBase(); send(plr); return {ok=true,message='Base upgraded to level '..nextLevel}
+  spend(d,cost); d.baseLevel=nextLevel; spawnFactoryUpgrade(plr,nextLevel); send(plr); return {ok=true,message='Factory expanded to level '..nextLevel}
  elseif action=='SpawnBike' then
   if not d.transport or d.transport=='None' then return {ok=false,message='Buy a pushbike first'} end
   spawnBike(plr,d.transport); return {ok=true,message=d.transport..' spawned beside you'}
@@ -2255,6 +2282,7 @@ local function onPlayer(plr)
  d.training=d.training or {Strength=0,Stamina=0,Agility=0}; d.leagueRank=d.leagueRank or 1; d.leagueWins=d.leagueWins or 0; d.trainingMode=nil; d.adminSpeed=1; d.adminStrength=1; d.adminFly=false; d.adminInvisible=false
  playerData[plr]=d
  spawnCounter+=1; local pad=assignPlayerPlot(plr) or spawnPads[(spawnCounter%3)+1]
+  for lvl=2,d.baseLevel do spawnFactoryUpgrade(plr,lvl) end
  local function placeCharacter(ch)
   plr:SetAttribute('MenuPaused',nil); pausedAt[plr]=nil
   local root=ch:WaitForChild('HumanoidRootPart',8)
