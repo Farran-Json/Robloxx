@@ -1551,6 +1551,9 @@ local function spawnBike(plr,kind)
    if hum then vs:Sit(hum) end
   end
  end)
+ -- This bike is driven by the server loop below. Keep physics ownership on
+ -- the server so a seated player's client cannot overwrite scripted velocity.
+ pcall(function() root:SetNetworkOwner(nil) end)
  local speed=moto and 36 or 19
  local turnRate=moto and 1.65 or 1.35
  local last=os.clock()
