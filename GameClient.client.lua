@@ -157,7 +157,7 @@ refresh=function()
  elseif selected=='Inventory' then
   heading('BACKPACK & SALVAGE')
   para('Carrying '..tostring(state.carriedUnits or 0)..' / '..tostring(state.carryCapacity or 30)..' units • unload at the depot before heading out again.',T.accent,30)
-  card('Upgrade backpack','Mk '..tostring(state.packLevel or 1)..' • each upgrade adds 15 carrying spaces.','UPGRADE',function() act('UpgradePack') end,T.good,(state.packLevel or 1)>=5)
+  card('Upgrade backpack','Mk '..tostring(state.packLevel or 1)..' • each upgrade adds 8 carrying spaces.','UPGRADE',function() act('UpgradePack') end,T.good,(state.packLevel or 1)>=5)
   card('Unload load','Deposit your collected salvage and free your backpack.','UNLOAD',function() act('DepositLoad') end,T.accent)
   local grid=make('Frame',{BackgroundTransparency=1,Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,LayoutOrder=nextOrder(),ZIndex=4},body)
   make('UIGridLayout',{CellSize=UDim2.new(.333,-8,0,60),CellPadding=UDim2.fromOffset(8,8),SortOrder=Enum.SortOrder.Name},grid)
@@ -174,6 +174,9 @@ refresh=function()
  elseif selected=='Robots' then
   heading('ROBOT UPGRADE CRADLE')
   para('Your active robot is laid out on the service cradle. The upgrade machine installs stronger systems and armour.',nil,38)
+  local active=state.robots[state.activeRobot] or {level=1,power=8}; local training=state.training or {}
+  para('CURRENT BUILD  ·  Mk '..tostring(active.level or 1)..'   •   Attack power '..tostring(active.power or 8),T.accent,26)
+  para('TRAINING STATS  ·  Strength '..tostring(training.Strength or 0)..'   •   Stamina '..tostring(training.Stamina or 0)..'   •   Agility '..tostring(training.Agility or 0),T.sub,34)
   card('Upgrade '..tostring(state.activeRobot),'Increase power and Mk level. Cost scales with each upgrade.','UPGRADE',function() act('UpgradeRobot') end,T.good,((state.robots[state.activeRobot] or {}).level or 1)>=5)
   heading('YOUR ROBOT COLLECTION')
   local names={}; for n in pairs(state.robots or {}) do table.insert(names,n) end; table.sort(names)
@@ -351,7 +354,17 @@ local function show()
 end
 local function toggle() if menuOpen then setMenuOpen(false) else show() end end
 local driveThrottle,driveSteer=0,0
-local function sendDrive() DriveBike:FireServer(driveThrottle,driveSteer) end
+local function sendDrive() if DriveBike then DriveBike:FireServer(driveThrottle,driveSteer) end end
+task.spawn(function()
+ while true do
+  task.wait(.08)
+  if drivingSeat() and not menuOpen then
+   driveThrottle=(UIS:IsKeyDown(Enum.KeyCode.W) or UIS:IsKeyDown(Enum.KeyCode.Up)) and 1 or ((UIS:IsKeyDown(Enum.KeyCode.S) or UIS:IsKeyDown(Enum.KeyCode.Down)) and -1 or 0)
+   driveSteer=(UIS:IsKeyDown(Enum.KeyCode.A) or UIS:IsKeyDown(Enum.KeyCode.Left)) and -1 or ((UIS:IsKeyDown(Enum.KeyCode.D) or UIS:IsKeyDown(Enum.KeyCode.Right)) and 1 or 0)
+   sendDrive()
+  elseif driveThrottle~=0 or driveSteer~=0 then driveThrottle=0; driveSteer=0; sendDrive() end
+ end
+end)
 local function drivingSeat() local ch=player.Character; local hum=ch and ch:FindFirstChildOfClass('Humanoid'); local seat=hum and hum.SeatPart; return seat and seat.Name=='DriveSeat' end
 UIS.InputBegan:Connect(function(input,processed)
  if menuOpen or not drivingSeat() then return end
