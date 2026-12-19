@@ -181,11 +181,13 @@ refresh=function()
    card(name,'Power '..r.power..'   ·   Tier '..r.level,name==state.activeRobot and 'Equipped' or 'Equip',function() act('EquipRobot',name) end,T.accent,name==state.activeRobot)
   end
  elseif selected=='Crafting' then
-  heading('ASSEMBLY RECIPES')
+  heading('CONVEYOR ASSEMBLY LINE')
+  para('Choose a robot blueprint. The depot must contain its parts; the conveyor consumes them and assembles the robot before it joins your collection.',nil,48)
+  if state.assemblyBusy then para('LINE ACTIVE  ·  '..state.assemblyBusy..' is being built.',T.good,26) end
   local names={}; for n in pairs(state.recipes or {}) do table.insert(names,n) end; table.sort(names,function(a,b) return state.recipes[a].power<state.recipes[b].power end)
   for _,name in ipairs(names) do local r=state.recipes[name]
    local samurai=(name=='Ronin Samurai' or name=='Shogun Sentinel')
-   card(name,r.desc..'  ·  Base level '..r.level..'\n'..fmtCost(r.cost),'Build',function() act('CraftRobot',name) end,samurai and RGB(226,84,92) or T.accent)
+   card(name,r.desc..'  ·  Base level '..r.level..'\nParts: '..fmtCost(r.cost),state.assemblyBusy==name and 'BUILDING' or 'ASSEMBLE',function() act('CraftRobot',name) end,samurai and RGB(226,84,92) or T.accent)
   end
  elseif selected=='Base' then
   heading('JUNKYARD EXPANSION')
@@ -196,7 +198,7 @@ refresh=function()
   for i,s in ipairs(stages) do para((i<=state.baseLevel and '✓  ' or '○  ')..'Level '..i..'  —  '..s,(i<=state.baseLevel) and T.text or T.sub,24) end
  elseif selected=='Vehicles' then
   heading('SCRAPYARD GARAGE')
-  para('Start with a pushbike to cross the city and outer regions quicker. Reach Industrial yard level to unlock the motorbike.',nil,44)
+  para('Start with a pushbike to cross the city and outer regions quicker. Reach Industrial yard level to unlock the motorbike. While seated: W/S accelerate or reverse, A/D steer. Pushbike adds 40 storage; motorbike adds 100.',nil,56)
   para('Owned transport: '..tostring(state.transport or 'On foot'),T.text,24)
   if (state.transport or 'None')~='None' then
    card('Your '..state.transport,'Your bike is ready. Spawn it beside your character, walk up and press E to ride.','Spawn Bike',function() act('SpawnBike',nil,function() setMenuOpen(false) end) end)
