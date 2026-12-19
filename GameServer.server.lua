@@ -455,7 +455,7 @@ local function searchable(parent,labelText,cf,kind)
   searchedBy[plr.UserId]=true
   if animate and not animated then animated=true; animate() end
   local possible={'Scrap','Bolts','Copper','Rubber','Battery','Steel','Silicon','Processor'}
-  local n=math.random(1,3); local found={}
+  local n=math.random(2,4); local found={}
   for i=1,n do local item=possible[math.random(1,#possible)]; local amount=math.random(1,kind=='Car' and 5 or 3); d.materials[item]=(d.materials[item] or 0)+amount; table.insert(found,amount..' '..item) end
   d.xp+=5; Notify:FireClient(plr,'Searched '..labelText..': '..table.concat(found,', ')); send(plr)
  end)
@@ -475,13 +475,10 @@ local function furnish(m,frame,kind,k,fh,X,Z)
  if kind=='Residential' then
   P('BedFrame',V3(6.4,1,10.5),bx0+3.5,fy+.5,-Z+6.2,RGB(70,56,46),MAT.Wood)
   P('Mattress',V3(5.8,.8,9.6),bx0+3.5,fy+1.4,-Z+6.2,RGB(168,160,146),MAT.Fabric)
-  deco(m,'Pillow',V3(4,.6,1.6),frame*CF(bx0+3.5,fy+2,-Z+2),RGB(226,222,210),MAT.Fabric)
-  P('Wardrobe',V3(6,9,3.2),bx1-3,fy+4.5,-Z+1.8,RGB(92,70,52),MAT.Wood)
-  P('KitchenCounter',V3(9,3,3.4),bx1-4.5,fy+1.5,Z-14,RGB(82,86,86),MAT.Metal)
-  P('Stove',V3(3,.4,2.6),bx1-6.5,fy+3.2,Z-14,PAL.ink,MAT.Metal)
-  P('DiningTable',V3(5,2.8,5),mid,fy+1.4,0,RGB(112,84,56),MAT.Wood)
-  for _,o in ipairs({{-3.4,0},{3.4,0}}) do P('Chair',V3(1.8,2,1.8),mid+o[1],fy+1,o[2],RGB(88,66,48),MAT.Wood) end
-  P('Sofa',V3(8,2.2,3),mid,fy+1.1,Z-8,RGB(78,96,110),MAT.Fabric)
+  P('Headboard',V3(6.4,3,.45),bx0+3.5,fy+2.1,-Z+1,RGB(70,56,46),MAT.Wood)
+  P('Wardrobe',V3(5,8,2.8),bx1-2.5,fy+4,-Z+2,RGB(92,70,52),MAT.Wood)
+  P('KitchenCounter',V3(8,3,2.8),bx1-4,fy+1.5,Z-13,RGB(82,86,86),MAT.Metal)
+  P('StoveTop',V3(3,.25,2.2),bx1-4,fy+3.1,Z-13,PAL.ink,MAT.Metal)
  elseif kind=='Office' or kind=='Civic' then
   for i=0,1 do
    local x=bx0+4+i*10
@@ -916,13 +913,13 @@ cityProps()
 -- CENTRAL SCRAPYARD HUB  (block 0,0)
 ------------------------------------------------------------------------------------------
 local yard=Instance.new('Model'); yard.Name='CentralStarterScrapyard'; yard.Parent=map
-part(yard,'YardSlab',V3(180,LOT,180),CF(0,LOT/2,0),RGB(104,100,92),MAT.Concrete)
+part(yard,'YardSlab',V3(210,LOT,210),CF(0,LOT/2,0),RGB(104,100,92),MAT.Concrete)
 local Y0=LOT -- yard surface height
 
 -- chain-link fence with four gates
-for _,side in ipairs({{0,-84,false},{0,84,false},{-84,0,true},{84,0,true}}) do
+for _,side in ipairs({{0,-96,false},{0,96,false},{-96,0,true},{96,0,true}}) do
  for _,seg in ipairs({-1,1}) do
-  local c=seg*27; local len=34
+  local c=seg*54; local len=84
   local px=side[3] and side[1] or c; local pz=side[3] and c or side[2]
   local sx=side[3] and .3 or len; local sz=side[3] and len or .3
   if side[3] then px=side[1] else pz=side[2] end
@@ -964,14 +961,30 @@ local function station(name,pos,color,tab)
  local pp=Instance.new('ProximityPrompt'); pp.ActionText='Access'; pp.ObjectText=name; pp.HoldDuration=.15; pp.MaxActivationDistance=16; pp.RequiresLineOfSight=false; pp.Parent=screen
  pp.Triggered:Connect(function(plr) OpenStation:FireClient(plr,tab) end)
 end
-station('Robot Assembly',V3(-30,0,4),RGB(71,185,225),'Crafting'); station('Research Bench',V3(30,0,4),RGB(151,108,225),'Research')
-station('Scrap Refinery',V3(-30,0,30),RGB(224,155,65),'Refinery'); station('Base Control',V3(30,0,30),RGB(95,205,135),'Base')
+station('Robot Assembly',V3(-28,0,-2),RGB(71,185,225),'Crafting'); station('Research Bench',V3(28,0,-2),RGB(151,108,225),'Research')
+station('Scrap Refinery',V3(-28,0,27),RGB(224,155,65),'Refinery'); station('Base Control',V3(28,0,27),RGB(95,205,135),'Base')
+
+do
+ local hall=Instance.new('Model'); hall.Name='CentralRobotWorks'; hall.Parent=yard
+ part(hall,'HallFoundation',V3(94,.8,92),CF(0,Y0+.4,18),RGB(54,62,68),MAT.Concrete)
+ part(hall,'HallBackWall',V3(94,21,2),CF(0,Y0+10.5,-28),RGB(58,68,76),MAT.Metal)
+ part(hall,'HallLeftWall',V3(2,21,92),CF(-47,Y0+10.5,18),RGB(58,68,76),MAT.Metal)
+ part(hall,'HallRightWall',V3(2,21,92),CF(47,Y0+10.5,18),RGB(58,68,76),MAT.Metal)
+ part(hall,'HallFrontWingL',V3(34,18,2),CF(-30,Y0+9,64),RGB(58,68,76),MAT.Metal)
+ part(hall,'HallFrontWingR',V3(34,18,2),CF(30,Y0+9,64),RGB(58,68,76),MAT.Metal)
+ part(hall,'HallFrontLintel',V3(26,3,2),CF(0,Y0+19.5,64),PAL.hazard,MAT.Metal)
+ part(hall,'HallRoof',V3(96,1.4,94),CF(0,Y0+21.5,18),RGB(38,46,54),MAT.Metal)
+ for _,x in ipairs({-43,-23,0,23,43}) do part(hall,'RoofRib',V3(1.2,1.2,92),CF(x,Y0+22.3,18),PAL.steel,MAT.Metal) end
+ for _,x in ipairs({-46,46}) do local win=deco(hall,'HallWindow',V3(.25,7,34),CF(x,Y0+12,18),RGB(75,174,196),MAT.Glass); win.Transparency=.35 end
+ local sign=part(hall,'WorksSign',V3(32,5,.7),CF(0,Y0+17,65.2),PAL.darkSteel,MAT.Metal)
+ label(sign,Enum.NormalId.Back,'ROBOT WORKS  /  ASSEMBLY • RESEARCH • REFINERY',PAL.cyan,Enum.Font.GothamBlack)
+end
 
 
 -- BASE GYM: interactive robot training room and fight league board.
 do
  local gym=Instance.new('Model'); gym.Name='RobotTrainingGym'; gym.Parent=yard
- local function G(n,size,x,y,z,col,mat) return part(gym,n,size,CF(x,Y0+y,z),col,mat) end
+ local function G(n,size,x,y,z,col,mat) return part(gym,n,size,CF(x-62,Y0+y,z+16),col,mat) end
  G('GymFloor',V3(42,.5,34),0,.25,-61,RGB(48,54,60),MAT.DiamondPlate)
  G('GymBackWall',V3(42,12,1),0,6,-78,RGB(62,70,76),MAT.Metal)
  G('GymLeftWall',V3(1,12,34),-21,6,-61,RGB(62,70,76),MAT.Metal)
@@ -1007,37 +1020,35 @@ end
 -- garage
 local garage=Instance.new('Model'); garage.Name='ScrapyardGarage'; garage.Parent=yard
 do
- local gz=-26
- part(garage,'GarageFloor',V3(34,.3,22),CF(0,Y0+.15,gz),RGB(70,70,66),MAT.Concrete)
- part(garage,'GarageBack',V3(35,16,1.6),CF(0,Y0+8,gz-11),PAL.steel,MAT.CorrodedMetal)
- part(garage,'GarageLeft',V3(1.6,16,22),CF(-17.2,Y0+8,gz),PAL.steel,MAT.CorrodedMetal)
- part(garage,'GarageRight',V3(1.6,16,22),CF(17.2,Y0+8,gz),PAL.steel,MAT.CorrodedMetal)
- part(garage,'GarageRoof',V3(37,1.2,24),CF(0,Y0+16.6,gz),PAL.darkSteel,MAT.Metal)
- part(garage,'GarageLintel',V3(35,3,1.6),CF(0,Y0+14.5,gz+11),PAL.steel,MAT.CorrodedMetal)
- for _,sx in ipairs({-1,1}) do deco(garage,'GarageHazard',V3(1.7,13,.3),CF(sx*16.2,Y0+6.5,gz+11.2),PAL.hazard,MAT.SmoothPlastic) end
- local sign=part(garage,'GarageSign',V3(22,3.2,.6),CF(0,Y0+14.6,gz+11.9),PAL.ink,MAT.Metal)
+ local gx,gz=62,-42
+ part(garage,'GarageFloor',V3(34,.3,22),CF(gx,Y0+.15,gz),RGB(70,70,66),MAT.Concrete)
+ part(garage,'GarageBack',V3(35,16,1.6),CF(gx,Y0+8,gz-11),PAL.steel,MAT.CorrodedMetal)
+ part(garage,'GarageLeft',V3(1.6,16,22),CF(gx-17.2,Y0+8,gz),PAL.steel,MAT.CorrodedMetal)
+ part(garage,'GarageRight',V3(1.6,16,22),CF(gx+17.2,Y0+8,gz),PAL.steel,MAT.CorrodedMetal)
+ part(garage,'GarageRoof',V3(37,1.2,24),CF(gx,Y0+16.6,gz),PAL.darkSteel,MAT.Metal)
+ part(garage,'GarageLintel',V3(35,3,1.6),CF(gx,Y0+14.5,gz+11),PAL.steel,MAT.CorrodedMetal)
+ for _,sx in ipairs({-1,1}) do deco(garage,'GarageHazard',V3(1.7,13,.3),CF(gx+sx*16.2,Y0+6.5,gz+11.2),PAL.hazard,MAT.SmoothPlastic) end
+ local sign=part(garage,'GarageSign',V3(22,3.2,.6),CF(gx,Y0+14.6,gz+11.9),PAL.ink,MAT.Metal)
  label(sign,Enum.NormalId.Back,'SCRAPYARD GARAGE',PAL.hazard,Enum.Font.GothamBlack)
- local neon=deco(garage,'GarageNeon',V3(22.6,.25,.9),CF(0,Y0+12.8,gz+11.9),PAL.hazard,MAT.Neon); glow(neon,PAL.hazard,.8,28)
- for _,x in ipairs({-12,12}) do part(garage,'ToolChest',V3(4,3.4,2),CF(x,Y0+1.7,gz-9.4),RGB(168,56,44),MAT.Metal) end
- part(garage,'PartsShelf',V3(10,7,1.2),CF(0,Y0+3.5,gz-10.2),PAL.darkSteel,MAT.Metal)
+ local neon=deco(garage,'GarageNeon',V3(22.6,.25,.9),CF(gx,Y0+12.8,gz+11.9),PAL.hazard,MAT.Neon); glow(neon,PAL.hazard,.8,28)
+ for _,x in ipairs({-12,12}) do part(garage,'ToolChest',V3(4,3.4,2),CF(gx+x,Y0+1.7,gz-9.4),RGB(168,56,44),MAT.Metal) end
+ part(garage,'PartsShelf',V3(10,7,1.2),CF(gx,Y0+3.5,gz-10.2),PAL.darkSteel,MAT.Metal)
  local ll=deco(garage,'GarageLamp',V3(8,.3,1.6),CF(0,Y0+14.6-3.2,gz),RGB(255,236,200),MAT.Neon); glow(ll,RGB(255,232,196),.9,34)
  local bikePrompt=Instance.new('ProximityPrompt'); bikePrompt.ActionText='Browse transport'; bikePrompt.ObjectText='Scrapyard Garage'; bikePrompt.MaxActivationDistance=16; bikePrompt.RequiresLineOfSight=false; bikePrompt.Parent=sign
  bikePrompt.Triggered:Connect(function(plr) OpenGarage:FireClient(plr) end)
 end
 -- foreman's containers, scrap piles, central totem
-Prop.container(yard,CF(-32,Y0,-40),RGB(168,66,50)); Prop.container(yard,CF(32,Y0,-40),RGB(48,94,128))
-Prop.scrapPile(yard,V3(-37,Y0,-16),1.1); Prop.scrapPile(yard,V3(37,Y0,-16),1.1); Prop.scrapPile(yard,V3(-38,Y0,17),.9); Prop.scrapPile(yard,V3(38,Y0,17),.9)
-Prop.barrel(yard,V3(-14,Y0,-2),RGB(168,62,38)); Prop.barrel(yard,V3(-11.4,Y0,-2),PAL.hazard); Prop.crate(yard,CF(14,Y0,-3),4)
+-- Clean arrival court; salvage props sit in marked perimeter bays.
+Prop.container(yard,CF(-82,Y0,-8),RGB(168,66,50)); Prop.container(yard,CF(82,Y0,-8),RGB(48,94,128))
+Prop.scrapPile(yard,V3(-82,Y0,30),.8); Prop.scrapPile(yard,V3(82,Y0,30),.8)
 do
- cylY(yard,'TotemBase',1.2,11,CF(0,Y0+.6,16),PAL.darkSteel,MAT.Metal)
- cylY(yard,'TotemColumn',15,3,CF(0,Y0+8.5,16),PAL.steel,MAT.Metal)
- for i,yy in ipairs({6,10,14}) do local r=cylY(yard,'TotemRing',.5,8-i,CF(0,Y0+yy,16),PAL.cyan,MAT.Neon); r.CanCollide=false end
- local top=ball(yard,'TotemCore',3.2,CF(0,Y0+17.5,16),PAL.cyan,MAT.Neon); top.CanCollide=false; glow(top,PAL.cyan,1.4,40)
- for _,a in ipairs({0,90,180,270}) do part(yard,'TotemFin',V3(.8,9,2.6),CF(0,Y0+5.6,16)*ANG(0,RAD(a),0)*CF(0,0,3.6),PAL.crimson,MAT.Metal) end
+ local core=deco(yard,'ArrivalBeaconCore',V3(5,1,5),CF(0,Y0+5.5,48),PAL.cyan,MAT.Neon); glow(core,PAL.cyan,1.4,26)
+ local sign=part(yard,'ArrivalSign',V3(24,4,.6),CF(0,Y0+9,48),PAL.darkSteel,MAT.Metal); label(sign,Enum.NormalId.Back,'SCRAPYARD  /  HOME',PAL.gold,Enum.Font.GothamBlack)
+
 end
 -- Depot kiosk
-local depot=part(yard,'DepotKiosk',V3(8,7,2),CF(0,Y0+3.5,55),PAL.darkSteel,MAT.Metal)
-local depotScreen=deco(yard,'DepotScreen',V3(6,4,.2),CF(0,Y0+4,53.85),PAL.cyan,MAT.Neon); glow(depotScreen,PAL.cyan,1.1,18)
+local depot=part(yard,'DepotKiosk',V3(8,7,2),CF(0,Y0+3.5,82),PAL.darkSteel,MAT.Metal)
+local depotScreen=deco(yard,'DepotScreen',V3(6,4,.2),CF(0,Y0+4,80.85),PAL.cyan,MAT.Neon); glow(depotScreen,PAL.cyan,1.1,18)
 label(depotScreen,Enum.NormalId.Front,'DEPOT • UNLOAD',Color3.new(1,1,1),Enum.Font.GothamBlack)
 local depotPrompt=Instance.new('ProximityPrompt'); depotPrompt.ActionText='Unload'; depotPrompt.ObjectText='Scrapyard Depot'; depotPrompt.HoldDuration=.2; depotPrompt.MaxActivationDistance=14; depotPrompt.RequiresLineOfSight=false; depotPrompt.Parent=depot
 depotPrompt.Triggered:Connect(function(plr) local d=playerData[plr]; if d then d.materials=d.materials or {}; for k,v in pairs(d.carriedMaterials or {}) do d.materials[k]=(d.materials[k] or 0)+v end; d.carriedMaterials={}; d.carriedUnits=0; Notify:FireClient(plr,'SALVAGE STORED • depot inventory updated'); send(plr) end end)
@@ -1585,7 +1596,7 @@ local function makeCompanion(plr)
    if root and not plr:GetAttribute('MenuPaused') then
     local velocity=root.AssemblyLinearVelocity; local flat=V3(velocity.X,0,velocity.Z)
     local trainingMode=d and d.trainingMode
-    if trainingMode then local p=({['Punch bag']=V3(-11,Y0,-58),['Weight training']=V3(0,Y0,-57),['Agility treadmill']=V3(12,Y0,-62)})[trainingMode] or V3(0,Y0,-57); cur=V3(p.X,groundY(p.X,p.Z),p.Z); yaw=0 end
+    if trainingMode then local p=({['Punch bag']=V3(-79,Y0,-42),['Weight training']=V3(-70,Y0,-41),['Agility treadmill']=V3(-50,Y0,-46)})[trainingMode] or V3(0,Y0,-57); cur=V3(p.X,groundY(p.X,p.Z),p.Z); yaw=(trainingMode=='Punch bag' or trainingMode=='Weight training') and -PI/2 or PI end
     local movingPlayer=flat.Magnitude>1.6 and not trainingMode; local moving=false
     -- Follow travel direction only. Looking around cannot move the companion.
     if movingPlayer then
@@ -1797,7 +1808,7 @@ end
 send=function(plr) if playerData[plr] then StateChanged:FireClient(plr,pack(playerData[plr])) end end
 local biomesPublic={}
 for name,b in pairs(biomeInfo) do biomesPublic[name]={level=b.level,desc=b.desc,materials=b.materials} end
-carryCapacity=function(d) return 30+((d.packLevel or 1)-1)*15+((d.transport=='Pushbike') and 40 or ((d.transport=='Motorbike') and 100 or ((d.transport=='Car') and 220 or 0))) end
+carryCapacity=function(d) return 10+((d.packLevel or 1)-1)*8+((d.transport=='Pushbike') and 18 or ((d.transport=='Motorbike') and 42 or ((d.transport=='Car') and 90 or 0))) end
 pack=function(d) return {materials=d.materials,carriedMaterials=d.carriedMaterials or {},assemblyBusy=d.assemblyBusy,robots=d.robots,activeRobot=d.activeRobot,xp=d.xp,transport=d.transport or 'None',packLevel=d.packLevel or 1,carriedUnits=d.carriedUnits or 0,carryCapacity=carryCapacity(d),training=d.training or {Strength=0,Stamina=0,Agility=0},trainingMode=d.trainingMode,leagueRank=d.leagueRank or 1,leagueWins=d.leagueWins or 0,unlimitedSupplies=UNLIMITED_SUPPLIES,recipes=recipes,baseCosts=baseCosts,biomes=biomesPublic} end
 local function hasCost(d,c) if UNLIMITED_SUPPLIES then return true end; for k,v in pairs(c) do if (d.materials[k] or 0)<v then return false,k,v end end return true end
 local function spend(d,c) if UNLIMITED_SUPPLIES then return end; for k,v in pairs(c) do d.materials[k]=(d.materials[k] or 0)-v end end
@@ -1935,6 +1946,7 @@ local function onPlayer(plr)
  if STORE then local ok,saved=pcall(function() return STORE:GetAsync('u'..plr.UserId) end); if ok and type(saved)=='table' then for k,v in pairs(saved) do d[k]=v end end end
  for material,amount in pairs(d.materials) do if type(amount)=='number' and amount>120 then d.materials[material]=120 end end
  if not d.robots.Scrapling then d.robots.Scrapling={power=8,level=1} end
+ for _,robot in pairs(d.robots) do robot.level=math.max(1,tonumber(robot.level) or 1); robot.power=tonumber(robot.power) or 8 end
  d.packLevel=d.packLevel or 1; d.carriedUnits=d.carriedUnits or 0; d.carriedMaterials=d.carriedMaterials or {}
  d.packLevel=d.packLevel or 1; d.carriedUnits=d.carriedUnits or 0; d.carriedMaterials=d.carriedMaterials or {}; d.assemblyBusy=nil
  d.training=d.training or {Strength=0,Stamina=0,Agility=0}; d.leagueRank=d.leagueRank or 1; d.leagueWins=d.leagueWins or 0; d.trainingMode=nil
