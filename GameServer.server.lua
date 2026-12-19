@@ -1177,57 +1177,12 @@ end
 ------------------------------------------------------------------------------------------
 local sharedLevel=0
 local function rebuildSharedBase(level)
- if level==sharedLevel then return end
+ -- Shared central compound is retired; upgrades are rendered on each personal plot.
  sharedLevel=level
- local obsolete=baseFolder:FindFirstChild('Compound'); if obsolete then obsolete:Destroy() end
- return -- base upgrades now expand personal factories, not a shared central hall
- local old=baseFolder:FindFirstChild('Compound'); if old then old:Destroy() end
- local m=Instance.new('Model'); m.Name='Compound'; m.Parent=baseFolder
- local wasBuilding=BUILDING; BUILDING=false
- if level>=2 then -- covered workshop bays over each station
-  for _,sp in ipairs({{-28,-2},{28,-2},{-28,27},{28,27}}) do
-   part(m,'CanopyRoof',V3(30,1,19),CF(sp[1],Y0+17,sp[2]),PAL.darkSteel,MAT.Metal)
-   for _,o in ipairs({{-14,-9},{14,-9},{-14,9},{14,9}}) do part(m,'CanopyPost',V3(1,17,1),CF(sp[1]+o[1],Y0+8.5,sp[2]+o[2]),PAL.steel,MAT.Metal) end
-   local f=deco(m,'CanopyLight',V3(14,.3,1.4),CF(sp[1],Y0+16.3,sp[2]),RGB(255,244,220),MAT.SmoothPlastic); glow(f,RGB(255,240,210),.9,30)
-  end
- end
- if level>=3 then -- gantry crane and chimneys
-  for _,sx in ipairs({-41,41}) do part(m,'GantryLeg',V3(2.2,34,2.2),CF(sx,Y0+17,17),PAL.hazard,MAT.Metal) end
-  part(m,'GantryBeam',V3(84,2.4,2.4),CF(0,Y0+34,17),PAL.hazard,MAT.Metal)
-  part(m,'GantryTrolley',V3(5,2,3.4),CF(0,Y0+32.2,17),PAL.darkSteel,MAT.Metal)
-  cylY(m,'GantryCable',16,.3,CF(0,Y0+23,17),PAL.lightSteel,MAT.Metal)
-  part(m,'GantryHook',V3(1.4,2,1.4),CF(0,Y0+14,17),PAL.hazard,MAT.Metal)
-  for _,sx in ipairs({-12,12}) do
-   cylY(m,'Chimney',30,5,CF(sx,Y0+31,-22),RGB(112,86,74),MAT.Brick)
-   cylY(m,'ChimneyCap',1.2,6,CF(sx,Y0+46.6,-22),PAL.darkSteel,MAT.Metal)
-   local sm=Instance.new('ParticleEmitter'); sm.Rate=6; sm.Lifetime=NumberRange.new(6,9); sm.Speed=NumberRange.new(4,6); sm.Size=NumberSequence.new(5,14); sm.Transparency=NumberSequence.new(.5,1); sm.Color=ColorSequence.new(RGB(140,140,140)); sm.EmissionDirection=Enum.NormalId.Top
-   local em=part(m,'SmokeEmitter',V3(2,.2,2),CF(sx,Y0+47.4,-22),PAL.darkSteel,MAT.Metal); em.Transparency=1; em.CanCollide=false; sm.Parent=em
-  end
- end
- if level>=4 then -- assembly line with robot arms
-  part(m,'ConveyorBelt',V3(6,1.2,16),CF(0,Y0+1.5,12),PAL.darkSteel,MAT.Metal)
-  deco(m,'ConveyorStrip',V3(4,.1,15.6),CF(0,Y0+2.15,12),RGB(40,44,48),MAT.Rubber)
-  for _,sx in ipairs({-5,5}) do
-   part(m,'AssemblyArmBase',V3(3,3,3),CF(sx,Y0+1.5,12),PAL.steel,MAT.Metal)
-   part(m,'AssemblyArmLower',V3(1.2,7,1.2),CF(sx*.85,Y0+6,12),PAL.cyan,MAT.Metal)
-   local jt=ball(m,'AssemblyArmJoint',2,CF(sx*.8,Y0+9.6,12),PAL.lightSteel,MAT.Metal); jt.CanCollide=false
-   local up=part(m,'AssemblyArmUpper',V3(1,6,1),CF(sx*.3,Y0+11.5,12),PAL.cyan,MAT.Metal); up.CFrame=CF(sx*.4,Y0+11.9,12)*ANG(0,0,RAD(sx>0 and 55 or -55))
-  end
-  part(m,'HalfBuiltTorso',V3(3,3.4,2.2),CF(0,Y0+4.1,12),PAL.crimson,MAT.Metal); part(m,'HalfBuiltHead',V3(1.8,1.6,1.8),CF(0,Y0+6.4,12),PAL.darkSteel,MAT.Metal)
- end
- if level>=5 then -- warehouse gate arch, floodlight towers
-  for _,sx in ipairs({-14,14}) do part(m,'ArchPillar',V3(3,26,3),CF(sx,Y0+13,72),PAL.darkSteel,MAT.Metal) end
-  part(m,'ArchBeam',V3(34,3.5,3.4),CF(0,Y0+26,72),PAL.darkSteel,MAT.Metal)
-  local sign=part(m,'WarehouseSign',V3(28,3,.6),CF(0,Y0+26,70.2),PAL.ink,MAT.Metal)
-  label(sign,Enum.NormalId.Back,'ROBOT WAREHOUSE',PAL.cyan,Enum.Font.GothamBlack)
-  local tube=deco(m,'ArchNeon',V3(29,.3,.9),CF(0,Y0+24,70.2),PAL.cyan,MAT.SmoothPlastic); glow(tube,PAL.cyan,1.4,50)
-  for _,sx in ipairs({-39,39}) do
-   cylY(m,'FloodTower',30,1.4,CF(sx,Y0+15,39),PAL.steel,MAT.Metal)
-   local fl=deco(m,'FloodLamp',V3(5,2,1.4),CF(sx,Y0+30.5,39),RGB(255,250,235),MAT.SmoothPlastic); glow(fl,RGB(255,248,230),1.2,60)
-  end
- end
- BUILDING=wasBuilding
+ local obsolete=baseFolder:FindFirstChild('Compound')
+ if obsolete then obsolete:Destroy() end
 end
+
 local function refreshSharedBase()
  local best=1
  for _,d in pairs(playerData) do if d.baseLevel>best then best=d.baseLevel end end
