@@ -100,8 +100,8 @@ local body=make('ScrollingFrame',{Position=UDim2.fromOffset(210,84),Size=UDim2.n
 corner(body,10); make('UIPadding',{PaddingTop=UDim.new(0,14),PaddingBottom=UDim.new(0,14),PaddingLeft=UDim.new(0,14),PaddingRight=UDim.new(0,14)},body)
 make('UIListLayout',{Padding=UDim.new(0,10),SortOrder=Enum.SortOrder.LayoutOrder},body)
 
-local tabs={'Overview','Inventory','Robots','Crafting','Base','Training','League','Vehicles','Refinery','Research','Biomes','Admin'}
-local tabLabels={Overview='HOME',Inventory='BACKPACK',Robots='ROBOT BAY',Crafting='BUILD LINE',Base='DEPOT',Training='GYM',League='FIGHT LEAGUE',Vehicles='GARAGE',Refinery='REFINERY',Research='RESEARCH',Biomes='REGIONS',Admin='ADMIN TOOLS'}
+local tabs={'Overview','Expedition','Inventory','Robots','Crafting','Base','Training','League','Vehicles','Refinery','Research','Biomes','Admin'}
+local tabLabels={Overview='HOME',Expedition='EXPEDITION',Inventory='BACKPACK',Robots='ROBOT BAY',Crafting='BUILD LINE',Base='DEPOT',Training='GYM',League='FIGHT LEAGUE',Vehicles='GARAGE',Refinery='REFINERY',Research='RESEARCH',Biomes='REGIONS',Admin='ADMIN TOOLS'}
 local tabButtons={}
 local order=0
 local function nextOrder() order+=1; return order end
@@ -150,11 +150,22 @@ refresh=function()
  if selected=='Overview' then
   heading('YOUR SCRAPYARD')
   para('Base level '..state.baseLevel..'   ·   '..state.xp..' XP   ·   Active robot: '..state.activeRobot,T.text,22)
-  para('Your home is the central city junkyard. Search buildings and wrecks, open doors, collect salvage and fight the samurai machines patrolling the outer regions.',nil,46)
+  para('Your personal factory plot is a safe home. Build production lines, customise your companion and prepare for expeditions. The ScrapDome is the public fight landmark.',nil,46)
   card('Explore Earthlands','Beginner outskirts  ·  Ashigaru Scrappers  ·  scrap, bolts, copper, rubber, batteries','Travel',function() teleportTo(0,-690) end,RGB(112,190,96))
   card('Explore Sandlands','Desert ruins  ·  Desert Ronin  ·  silicon, heat alloy, power cells','Travel',function() teleportTo(690,0) end,RGB(238,184,92))
   card('Explore Snowlands','Frozen research  ·  Yuki Guardians  ·  titanium, cryo circuits, processors','Travel',function() teleportTo(0,690) end,RGB(130,214,240))
   card('Explore Firelands','Endgame foundries  ·  Oni Shoguns  ·  plasma cores and rare processors','Travel',function() teleportTo(-690,0) end,RGB(255,120,70))
+ elseif selected=='Expedition' then
+  heading('EXPEDITION OPERATIONS')
+  if state.inExpedition then
+   para('DEPLOYED • Your carried salvage is at risk. Search for components, avoid hostile machines and return before you are destroyed.',RGB(232,166,82),46)
+   para('CURRENT LOAD  ·  '..tostring(state.carriedUnits or 0)..' / '..tostring(state.carryCapacity or 10)..' units',T.accent,28)
+   card('Extract to your factory','Secure everything in your backpack and return to your personal warehouse.','EXTRACT',function() act('ExtractLoot') end,T.good)
+  else
+   para('Your factory is protected. The extraction world is not. Deploy, search the city and industrial sites, then extract before you are destroyed.',nil,54)
+   card('Deploy into Earth outskirts','Search abandoned farms, wrecks and low-risk industrial sites for Scrap, Bolts, Copper, Rubber and Batteries.','DEPLOY',function() act('DeployExpedition',nil,function() setMenuOpen(false) end) end,T.accent)
+  end
+  para('DEATH RULE  ·  If you are destroyed while deployed, all unextracted backpack materials are lost. Warehouse storage and your robot collection are safe.',T.sub,50)
  elseif selected=='Inventory' then
   heading('BACKPACK & SALVAGE')
   para('Carrying '..tostring(state.carriedUnits or 0)..' / '..tostring(state.carryCapacity or 30)..' units • unload at the depot before heading out again.',T.accent,30)
@@ -194,8 +205,8 @@ refresh=function()
    card(name,r.desc..'  ·  Base level '..r.level..'\nParts: '..fmtCost(r.cost),state.assemblyBusy==name and 'BUILDING' or 'ASSEMBLE',function() act('CraftRobot',name) end,samurai and RGB(226,84,92) or T.accent)
   end
  elseif selected=='Base' then
-  heading('JUNKYARD EXPANSION')
-  para('Upgrade the physical yard from a shack into a full robot warehouse. Every upgrade adds visible structures to the central yard.',nil,44)
+  heading('YOUR PERSONAL FACTORY')
+  para('This is your protected home plot. Every player receives the same flat footprint, six marked production bays, a material warehouse and a robot service cradle. Expand it with real structures and faster production.',nil,54)
   local baseLevel=math.max(1,tonumber(state.baseLevel) or 1); local nextLevel=baseLevel+1; local cost=state.baseCosts and state.baseCosts[nextLevel]
   if cost then card('Upgrade to level '..nextLevel,'Required: '..fmtCost(cost),'Upgrade',function() act('UpgradeBase') end,T.good) else para('MAXIMUM LEVEL REACHED  ·  ROBOT WAREHOUSE',T.good,30) end
   heading('BUILD YOUR FACTORY • TYCOON')
@@ -205,12 +216,13 @@ refresh=function()
    local def=(state.factoryMachineDefs or {})[machine]; local owned=(state.factoryMachines or {})[machine]==true; local running=(state.factoryRunning or {})[machine]==true
    if def then
     local canRun=(machine=='Extractor' or machine=='PartsDropper' or machine=='Refinery')
-    local desc=def.desc..(owned and (running and '\\nPRODUCTION RUNNING • output in 20 seconds.' or '\\nInstalled on your personal plot.') or ('\\nPurchase cost: '..fmtCost(def.cost)))
+    local stock=state.materials or {}; local missing={}; for material,amount in pairs(def.cost or {}) do local have=tonumber(stock[material]) or 0; if have<amount then table.insert(missing,material..' '..tostring(have)..'/'..tostring(amount)) end end; table.sort(missing)
+     local desc=def.desc..'\\nSEARCH: '..tostring(def.search or 'Explore the world')..'\\nINPUT: '..tostring(def.input or 'See recipe')..'\\nOUTPUT: '..tostring(def.output or 'See blueprint')..(owned and (running and '\\nPRODUCTION RUNNING • conveyor active.' or '\\nINSTALLED • personal plot.') or ('\\nBUILD COST: '..fmtCost(def.cost)..(#missing>0 and '\\nSTILL NEED: '..table.concat(missing,', ') or '\\nREADY TO PURCHASE')))
     card(def.title,desc,owned and (canRun and (running and 'RUNNING' or 'START CYCLE') or 'OWNED') or 'BUY MACHINE',function() if owned then if canRun then act('StartFactoryMachine',machine) end else act('BuyFactoryMachine',machine) end end,owned and T.good or T.accent,owned and (not canRun or running))
    end
   end
-  local stages={'Scrapyard shack','Covered workshop bays','Gantry crane and chimneys','Robot assembly line','Robot warehouse gate and floodlights'}
-  for i,s in ipairs(stages) do para((i<=baseLevel and '✓  ' or '○  ')..'Level '..i..'  —  '..s,(i<=baseLevel) and T.text or T.sub,24) end
+  local stages={'Starter workshop shell','Roof canopy and factory lighting','Overhead gantry crane','Expanded parts storage racks','Second automated conveyor lane'}
+  for i,stage in ipairs(stages) do para((i<=baseLevel and '✓  ' or '○  ')..'LEVEL '..i..'  —  '..stage,(i<=baseLevel) and T.text or T.sub,24) end
  elseif selected=='Vehicles' then
   heading('SCRAPYARD GARAGE')
   para('Start with a pushbike to cross the city and outer regions quicker. Reach Industrial yard level to unlock the motorbike. While seated: W/S accelerate or reverse, A/D steer. Pushbike adds 40 storage; motorbike adds 100.',nil,56)
