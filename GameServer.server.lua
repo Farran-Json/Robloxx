@@ -1699,7 +1699,7 @@ local function spawnOwnerTitan(plr)
  model.Name='OwnerTitan_'..plr.UserId; model.Parent=companionFolder
  local hum=model:FindFirstChildOfClass('Humanoid'); local root=model:FindFirstChild('HumanoidRootPart')
  if not hum or not root then model:Destroy(); return false end
- pcall(function() model:ScaleTo(2) end)
+ -- HumanoidDescription scales are already 2x; do not scale the rig a second time.
  hum.MaxHealth=100000; hum.Health=100000; hum.WalkSpeed=25; hum.DisplayName='GOD TITAN • F4R_R4N'
  local function armour(parent,name,size,offset,color,material)
   local p=Instance.new('Part'); p.Name=name; p.Size=size; p.Color=color; p.Material=material or MAT.Metal; p.CanCollide=false; p.Massless=true; p.Parent=model
