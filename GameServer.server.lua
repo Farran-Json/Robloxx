@@ -2035,7 +2035,7 @@ local function animateFactoryCycle(plr,name,duration)
 end
 
 local function fresh()
- return {materials={Scrap=0,Bolts=0,Copper=0,Rubber=0,Battery=0,Steel=0,Silicon=0,['Heat Alloy']=0,['Power Cell']=0,Titanium=0,['Cryo Circuit']=0,Processor=0,['Plasma Core']=0,['Rare Processor']=0},robots={},activeRobot='Scrapling',baseLevel=1,xp=0,transport='None',packLevel=1,carriedUnits=0,carriedMaterials={},training={Strength=0,Stamina=0,Agility=0},trainingMode=nil,leagueRank=1,leagueWins=0,titanActive=false,factoryMachines={Extractor=false,PartsDropper=false,AssemblyLine=false,UpgradeCradle=false,Refinery=false,ResearchLab=false},factoryRunning={}}
+ return {materials={Scrap=0,Bolts=0,Copper=0,Rubber=0,Battery=0,Steel=0,Silicon=0,['Heat Alloy']=0,['Power Cell']=0,Titanium=0,['Cryo Circuit']=0,Processor=0,['Plasma Core']=0,['Rare Processor']=0},robots={},activeRobot='Scrapling',baseLevel=1,xp=0,transport='None',packLevel=1,carriedUnits=0,carriedMaterials={},training={Strength=0,Stamina=0,Agility=0},trainingMode=nil,leagueRank=1,leagueWins=0,titanActive=false,factoryMachines={Extractor=false,PartsDropper=false,AssemblyLine=false,UpgradeCradle=false,Refinery=false,ResearchLab=false},factoryRunning={},inExpedition=false}
 end
 send=function(plr) if playerData[plr] then StateChanged:FireClient(plr,pack(playerData[plr],plr)) end end
 local biomesPublic={}
@@ -2059,7 +2059,7 @@ local function applyAdminCharacter(plr)
  plr:SetAttribute('RSAdminFly',d.adminFly==true)
 end
 carryCapacity=function(d) return 10+((d.packLevel or 1)-1)*8+((d.transport=='Pushbike') and 18 or ((d.transport=='Motorbike') and 42 or ((d.transport=='Car') and 90 or 0))) end
-pack=function(d,plr) return {materials=d.materials,carriedMaterials=d.carriedMaterials or {},assemblyBusy=d.assemblyBusy,robots=d.robots,activeRobot=d.activeRobot,xp=d.xp,transport=d.transport or 'None',packLevel=d.packLevel or 1,carriedUnits=d.carriedUnits or 0,carryCapacity=carryCapacity(d),training=d.training or {Strength=0,Stamina=0,Agility=0},trainingMode=d.trainingMode,leagueRank=d.leagueRank or 1,leagueWins=d.leagueWins or 0,titanActive=d.titanActive==true,factoryMachines=d.factoryMachines or {},factoryRunning=d.factoryRunning or {},factoryMachineDefs=factoryMachineDefs,unlimitedSupplies=d.ownerUnlimitedSupplies==true,isOwner=isExperienceOwner(plr),adminSpeed=d.adminSpeed or 1,adminStrength=d.adminStrength or 1,adminFly=d.adminFly==true,adminInvisible=d.adminInvisible==true,recipes=recipes,baseCosts=baseCosts,biomes=biomesPublic} end
+pack=function(d,plr) return {materials=d.materials,carriedMaterials=d.carriedMaterials or {},assemblyBusy=d.assemblyBusy,robots=d.robots,activeRobot=d.activeRobot,xp=d.xp,transport=d.transport or 'None',packLevel=d.packLevel or 1,carriedUnits=d.carriedUnits or 0,carryCapacity=carryCapacity(d),training=d.training or {Strength=0,Stamina=0,Agility=0},trainingMode=d.trainingMode,leagueRank=d.leagueRank or 1,leagueWins=d.leagueWins or 0,titanActive=d.titanActive==true,factoryMachines=d.factoryMachines or {},factoryRunning=d.factoryRunning or {},inExpedition=d.inExpedition==true,factoryMachineDefs=factoryMachineDefs,unlimitedSupplies=d.ownerUnlimitedSupplies==true,isOwner=isExperienceOwner(plr),adminSpeed=d.adminSpeed or 1,adminStrength=d.adminStrength or 1,adminFly=d.adminFly==true,adminInvisible=d.adminInvisible==true,recipes=recipes,baseCosts=baseCosts,biomes=biomesPublic} end
 local function hasCost(d,c) if d.ownerUnlimitedSupplies then return true end; for k,v in pairs(c) do if (d.materials[k] or 0)<v then return false,k,v end end return true end
 local function spend(d,c) if d.ownerUnlimitedSupplies then return end; for k,v in pairs(c) do d.materials[k]=(d.materials[k] or 0)-v end end
 
@@ -2089,6 +2089,18 @@ Action.OnServerInvoke=function(plr,action,arg)
    d.ownerUnlimitedSupplies=false; d.adminSpeed=1; d.adminStrength=1; d.adminFly=false; d.adminInvisible=false; applyAdminCharacter(plr)
   end
   send(plr); return {ok=true,message='Admin settings updated'}
+ elseif action=='DeployExpedition' then
+  if d.inExpedition then return {ok=false,message='You are already deployed. Extract first.'} end
+  local root=plr.Character and plr.Character:FindFirstChild('HumanoidRootPart'); if not root then return {ok=false,message='Character is not ready'} end
+  d.inExpedition=true; root.CFrame=CF(0,groundY(0,-690)+5,-690); send(plr)
+  return {ok=true,message='EXPEDITION STARTED • loot is at risk until you extract'}
+ elseif action=='ExtractLoot' then
+  if not d.inExpedition then return {ok=false,message='You are not on an expedition'} end
+  d.materials=d.materials or {}; for k,v in pairs(d.carriedMaterials or {}) do d.materials[k]=(d.materials[k] or 0)+v end
+  d.carriedMaterials={}; d.carriedUnits=0; d.inExpedition=false
+  local slot=plr:GetAttribute('FactoryPlot'); local pad=slot and plotSpawnPads[slot]; local root=plr.Character and plr.Character:FindFirstChild('HumanoidRootPart')
+  if root and pad then root.CFrame=pad.CFrame*CF(0,5,0) end
+  send(plr); return {ok=true,message='EXTRACTION SUCCESSFUL • loot secured in your factory warehouse'}
  elseif action=='BuyFactoryMachine' then
   local def=factoryMachineDefs[arg]; if not def then return {ok=false,message='Unknown factory machine'} end
   d.factoryMachines=d.factoryMachines or fresh().factoryMachines; if d.factoryMachines[arg] then return {ok=false,message='You already own this machine'} end
@@ -2234,7 +2246,7 @@ local function onPlayer(plr)
  if playerData[plr] then return end
  local d=fresh(); d.ownerUnlimitedSupplies=nil
  if STORE then local ok,saved=pcall(function() return STORE:GetAsync('u'..plr.UserId) end); if ok and type(saved)=='table' then for k,v in pairs(saved) do d[k]=v end end end
- d.materials=d.materials or fresh().materials; d.baseLevel=math.max(1,tonumber(d.baseLevel) or 1); d.titanActive=false; d.factoryMachines=d.factoryMachines or fresh().factoryMachines; d.factoryRunning={}
+ d.materials=d.materials or fresh().materials; d.baseLevel=math.max(1,tonumber(d.baseLevel) or 1); d.titanActive=false; d.inExpedition=false; d.factoryMachines=d.factoryMachines or fresh().factoryMachines; d.factoryRunning={}
   for material,amount in pairs(d.materials) do if type(amount)=='number' and amount>120 then d.materials[material]=120 end end
  if not d.robots.Scrapling then d.robots.Scrapling={power=8,level=1} end
  for _,robot in pairs(d.robots) do robot.level=math.max(1,tonumber(robot.level) or 1); robot.power=tonumber(robot.power) or 8 end
@@ -2247,6 +2259,11 @@ local function onPlayer(plr)
   plr:SetAttribute('MenuPaused',nil); pausedAt[plr]=nil
   local root=ch:WaitForChild('HumanoidRootPart',8)
   if root then task.wait(.2); root.Anchored=false; root.CFrame=pad.CFrame*CF(0,5,0)*ANG(0,PI,0); applyAdminCharacter(plr) end
+   local hum=ch:FindFirstChildOfClass('Humanoid')
+   if hum then hum.Died:Connect(function()
+    local data=playerData[plr]
+    if data and data.inExpedition then data.carriedMaterials={}; data.carriedUnits=0; data.inExpedition=false; notify(plr,'EXPEDITION LOST • carried loot was left behind'); send(plr) end
+   end) end
  end
  plr.CharacterAdded:Connect(placeCharacter)
  if plr.Character then task.spawn(placeCharacter,plr.Character) end
