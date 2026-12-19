@@ -1942,6 +1942,7 @@ local recipes={
 }
 local baseCosts={[2]={Scrap=80,Steel=25,Bolts=35},[3]={Steel=90,Copper=60,Processor=12},[4]={Titanium=100,['Power Cell']=60,['Cryo Circuit']=30},[5]={['Plasma Core']=50,['Rare Processor']=35,Titanium=150}}
 local factoryMachineDefs={
+ HeadLine={title='Starter Head Conveyor',desc='Your first free head production line. Choose a brain pattern for your companion.',search='Start here at your factory.',cost={},output='One selected robot head',input='No materials for the starter head'},
  Extractor={title='Scrap Extractor',desc='Breaks recovered scrap into reusable raw materials.',search='Earth outskirts, roadside wrecks and abandoned farms',cost={Scrap=40,Bolts=20},output='8 Scrap + 2 Copper',input='1 Battery + 3 Scrap'},
  PartsDropper={title='Parts Press',desc='Presses prepared metal stock into fasteners and structural pieces.',search='Industrial wrecks and workshop containers',cost={Scrap=60,Steel=25},output='8 Bolts + 2 Steel',input='4 Steel + 2 Copper'},
  AssemblyLine={title='Robot Assembly Line',desc='Builds a complete robot from a blueprint and component stock.',search='Build after your refinery and parts press are running',cost={Steel=70,Processor=4},output='Completed robot blueprint',input='Blueprint-specific materials'},
@@ -1952,7 +1953,7 @@ local factoryMachineDefs={
 local function spawnFactoryMachine(plr,name)
  local slot=plr:GetAttribute('FactoryPlot'); local plot=slot and plotModels[slot]; if not plot then return end
  local old=plot:FindFirstChild('Machine_'..name); if old then old:Destroy() end
- local positions={Extractor={1,1},PartsDropper={2,1},AssemblyLine={3,1},UpgradeCradle={1,2},Refinery={2,2},ResearchLab={3,2}}; local pos=positions[name] or {1,1}; local def=plotDefs[slot]
+ local positions={HeadLine={1,1},Extractor={1,1},PartsDropper={2,1},AssemblyLine={3,1},UpgradeCradle={1,2},Refinery={2,2},ResearchLab={3,2}}; local pos=positions[name] or {1,1}; local def=plotDefs[slot]
  local x=def.x-32+(pos[1]-1)*32; local z=def.z+(pos[2]==1 and -23 or 23)
  local model=Instance.new('Model'); model.Name='Machine_'..name; model.Parent=plot; local col=(name=='ResearchLab') and PAL.cyan or ((name=='AssemblyLine') and PAL.gold or PAL.steel)
  part(model,'MachineBase',V3(22,1.5,22),CF(x,Y0+.9,z),PAL.darkSteel,MAT.Metal)
@@ -2029,7 +2030,7 @@ local function isAtOwnFactory(plr)
 end
 
 local function fresh()
- return {materials={Scrap=0,Bolts=0,Copper=0,Rubber=0,Battery=0,Steel=0,Silicon=0,['Heat Alloy']=0,['Power Cell']=0,Titanium=0,['Cryo Circuit']=0,Processor=0,['Plasma Core']=0,['Rare Processor']=0},robots={},activeRobot='Scrapling',baseLevel=1,xp=0,transport='None',packLevel=1,carriedUnits=0,carriedMaterials={},training={Strength=0,Stamina=0,Agility=0},trainingMode=nil,leagueRank=1,leagueWins=0,titanActive=false,factoryMachines={Extractor=false,PartsDropper=false,AssemblyLine=false,UpgradeCradle=false,Refinery=false,ResearchLab=false},factoryRunning={},inExpedition=false}
+ return {materials={Scrap=0,Bolts=0,Copper=0,Rubber=0,Battery=0,Steel=0,Silicon=0,['Heat Alloy']=0,['Power Cell']=0,Titanium=0,['Cryo Circuit']=0,Processor=0,['Plasma Core']=0,['Rare Processor']=0},robots={},activeRobot='Scrapling',baseLevel=1,xp=0,transport='None',packLevel=1,carriedUnits=0,carriedMaterials={},training={Strength=0,Stamina=0,Agility=0},trainingMode=nil,leagueRank=1,leagueWins=0,titanActive=false,factoryMachines={HeadLine=true,Extractor=false,PartsDropper=false,AssemblyLine=false,UpgradeCradle=false,Refinery=false,ResearchLab=false},factoryRunning={},inExpedition=false}
 end
 send=function(plr) if playerData[plr] then StateChanged:FireClient(plr,pack(playerData[plr],plr)) end end
 local biomesPublic={}
@@ -2053,7 +2054,7 @@ local function applyAdminCharacter(plr)
  plr:SetAttribute('RSAdminFly',d.adminFly==true)
 end
 carryCapacity=function(d) return 10+((d.packLevel or 1)-1)*8+((d.transport=='Pushbike') and 18 or ((d.transport=='Motorbike') and 42 or ((d.transport=='Car') and 90 or 0))) end
-pack=function(d,plr) return {materials=d.materials,carriedMaterials=d.carriedMaterials or {},assemblyBusy=d.assemblyBusy,robots=d.robots,activeRobot=d.activeRobot,xp=d.xp,transport=d.transport or 'None',packLevel=d.packLevel or 1,carriedUnits=d.carriedUnits or 0,carryCapacity=carryCapacity(d),training=d.training or {Strength=0,Stamina=0,Agility=0},trainingMode=d.trainingMode,leagueRank=d.leagueRank or 1,leagueWins=d.leagueWins or 0,titanActive=d.titanActive==true,factoryMachines=d.factoryMachines or {},factoryRunning=d.factoryRunning or {},inExpedition=d.inExpedition==true,factoryMachineDefs=factoryMachineDefs,unlimitedSupplies=d.ownerUnlimitedSupplies==true,isOwner=isExperienceOwner(plr),adminSpeed=d.adminSpeed or 1,adminStrength=d.adminStrength or 1,adminFly=d.adminFly==true,adminInvisible=d.adminInvisible==true,recipes=recipes,baseCosts=baseCosts,biomes=biomesPublic} end
+pack=function(d,plr) return {materials=d.materials,carriedMaterials=d.carriedMaterials or {},assemblyBusy=d.assemblyBusy,robots=d.robots,activeRobot=d.activeRobot,xp=d.xp,transport=d.transport or 'None',packLevel=d.packLevel or 1,carriedUnits=d.carriedUnits or 0,carryCapacity=carryCapacity(d),training=d.training or {Strength=0,Stamina=0,Agility=0},trainingMode=d.trainingMode,leagueRank=d.leagueRank or 1,leagueWins=d.leagueWins or 0,titanActive=d.titanActive==true,factoryMachines=d.factoryMachines or {},brainType=d.brainType or 'Unassigned',factoryRunning=d.factoryRunning or {},inExpedition=d.inExpedition==true,factoryMachineDefs=factoryMachineDefs,unlimitedSupplies=d.ownerUnlimitedSupplies==true,isOwner=isExperienceOwner(plr),adminSpeed=d.adminSpeed or 1,adminStrength=d.adminStrength or 1,adminFly=d.adminFly==true,adminInvisible=d.adminInvisible==true,recipes=recipes,baseCosts=baseCosts,biomes=biomesPublic} end
 local function hasCost(d,c) if d.ownerUnlimitedSupplies then return true end; for k,v in pairs(c) do if (d.materials[k] or 0)<v then return false,k,v end end return true end
 local function spend(d,c) if d.ownerUnlimitedSupplies then return end; for k,v in pairs(c) do d.materials[k]=(d.materials[k] or 0)-v end end
 
@@ -2101,6 +2102,9 @@ Action.OnServerInvoke=function(plr,action,arg)
   d.factoryMachines=d.factoryMachines or fresh().factoryMachines; if d.factoryMachines[arg] then return {ok=false,message='You already own this machine'} end
   local ok,k,v=hasCost(d,def.cost); if not ok then return {ok=false,message='Machine needs '..v..' '..k} end
   spend(d,def.cost); d.factoryMachines[arg]=true; spawnFactoryMachine(plr,arg); send(plr); return {ok=true,message=def.title..' purchased and installed on your factory plot'}
+ elseif action=='ChooseBrain' then
+  local brains={Strategic=true,Aggressive=true,Guardian=true}; if not brains[arg] then return {ok=false,message='Unknown robot brain'} end
+  d.brainType=arg; send(plr); return {ok=true,message=arg..' brain selected'}
  elseif action=='StartFactoryMachine' then
   if not isAtOwnFactory(plr) then return {ok=false,message='You must be at your own factory to operate this machine'} end
   local cycles={Extractor={input={Battery=1,Scrap=3},output={Scrap=8,Copper=2}},PartsDropper={input={Steel=4,Copper=2},output={Bolts=8,Steel=2}},Refinery={input={Scrap=10},output={Steel=5,Bolts=5,Copper=3}}}; local cycle=cycles[arg]
@@ -2189,6 +2193,34 @@ Action.OnServerInvoke=function(plr,action,arg)
  return {ok=false,message='Unknown action'}
 end
 
+-- Physical factory purchase plates; construction is done on the plot, not in the menu.
+local function createFactoryBuildPads(slot)
+ local plot=plotModels[slot]; local def=plotDefs[slot]
+ if not plot or not def or plot:FindFirstChild('FactoryPurchasePlates') then return end
+ local folderPads=Instance.new('Folder'); folderPads.Name='FactoryPurchasePlates'; folderPads.Parent=plot
+ local order={'HeadLine','Extractor','Refinery','PartsDropper','AssemblyLine','UpgradeCradle','ResearchLab'}
+ for i,machine in ipairs(order) do
+  local col=(i-1)%4; local row=math.floor((i-1)/4)
+  local x=def.x-39+col*26; local z=def.z+34+row*12
+  local plate=part(folderPads,'BuyPlate_'..machine,V3(20,.45,8),CF(x,Y0+.25,z),machine=='HeadLine' and PAL.good or PAL.gold,MAT.Metal)
+  local defn=factoryMachineDefs[machine]
+  label(plate,Enum.NormalId.Top,string.upper((defn and defn.title or machine)..(machine=='HeadLine' and ' • FREE' or ' • PURCHASE')),PAL.bone,Enum.Font.GothamBold)
+  local prompt=Instance.new('ProximityPrompt'); prompt.ActionText=machine=='HeadLine' and 'CLAIM FREE' or 'BUY MACHINE'; prompt.ObjectText=defn and defn.title or machine
+  prompt.HoldDuration=.35; prompt.MaxActivationDistance=12; prompt.RequiresLineOfSight=false; prompt.Parent=plate
+  prompt.Triggered:Connect(function(plr)
+   if plotAssignments[plr]~=slot then Notify:FireClient(plr,'This is not your factory plot.'); return end
+   local data=playerData[plr]; if not data then return end
+   if machine=='HeadLine' then
+    data.factoryMachines=data.factoryMachines or {}; data.factoryMachines.HeadLine=true
+    if not plot:FindFirstChild('Machine_HeadLine') then spawnFactoryMachine(plr,'HeadLine') end
+    OpenStation:FireClient(plr,'HeadLine'); send(plr); return
+   end
+   local result=Action.OnServerInvoke and Action.OnServerInvoke(plr,'BuyFactoryMachine',machine)
+   if result and result.message then Notify:FireClient(plr,result.message) end
+  end)
+ end
+end
+
 -- TRAINING CYCLE: selected exercise runs continuously until the player stops it.
 task.spawn(function()
  while true do
@@ -2247,7 +2279,7 @@ local function onPlayer(plr)
  if playerData[plr] then return end
  local d=fresh(); d.ownerUnlimitedSupplies=nil
  if STORE then local ok,saved=pcall(function() return STORE:GetAsync('u'..plr.UserId) end); if ok and type(saved)=='table' then for k,v in pairs(saved) do d[k]=v end end end
- d.materials=d.materials or fresh().materials; d.baseLevel=math.max(1,tonumber(d.baseLevel) or 1); d.titanActive=false; d.inExpedition=false; d.factoryMachines=d.factoryMachines or fresh().factoryMachines; d.factoryRunning={}
+ d.materials=d.materials or fresh().materials; d.baseLevel=math.max(1,tonumber(d.baseLevel) or 1); d.titanActive=false; d.inExpedition=false; d.factoryMachines=d.factoryMachines or fresh().factoryMachines; d.factoryMachines.HeadLine=true; d.brainType=d.brainType or 'Unassigned'; d.factoryRunning={}
   for material,amount in pairs(d.materials) do if type(amount)=='number' and amount>120 then d.materials[material]=120 end end
  if not d.robots.Scrapling then d.robots.Scrapling={power=8,level=1} end
  for _,robot in pairs(d.robots) do robot.level=math.max(1,tonumber(robot.level) or 1); robot.power=tonumber(robot.power) or 8 end
@@ -2256,6 +2288,7 @@ local function onPlayer(plr)
  d.training=d.training or {Strength=0,Stamina=0,Agility=0}; d.leagueRank=d.leagueRank or 1; d.leagueWins=d.leagueWins or 0; d.trainingMode=nil; d.adminSpeed=1; d.adminStrength=1; d.adminFly=false; d.adminInvisible=false
  playerData[plr]=d
  spawnCounter+=1; local pad=assignPlayerPlot(plr) or spawnPads[(spawnCounter%3)+1]
+  local slot=plr:GetAttribute('FactoryPlot'); if slot and slot>0 then createFactoryBuildPads(slot); if not plotModels[slot]:FindFirstChild('Machine_HeadLine') then spawnFactoryMachine(plr,'HeadLine') end end
   for lvl=2,d.baseLevel do spawnFactoryUpgrade(plr,lvl) end
  local function placeCharacter(ch)
   plr:SetAttribute('MenuPaused',nil); pausedAt[plr]=nil
