@@ -593,6 +593,8 @@ function Build.building(parent,frame,s)
   furnish(m,frame,s.kind,k,fh,X,Z)
   local lp=D('CeilingLamp',V3(6,.3,1.6),0,k*fh+fh-1.2,0,RGB(255,240,210),MAT.Neon); glow(lp,RGB(255,236,200),.7,30)
   searchable(m,s.kind..' storage locker',frame*CF(DW/2+4.8,k*fh+.3,Z-1.7)*ANG(0,PI,0),'Locker')
+  searchable(m,s.kind..' interior supply crate',frame*CF(-X+5,k*fh+.3,Z-5)*ANG(0,RAD(90),0),'Crate')
+  searchable(m,s.kind..' workshop toolbox',frame*CF(X-5,k*fh+.3,-Z+5)*ANG(0,RAD(-90),0),'Crate')
  end
  -- windows, bands, pilasters ----------------------------------------------------------------
  local bw=s.bay or 9.5; local ww,wh=s.winW or 5.4,5.6
@@ -811,7 +813,7 @@ local function cityProps()
  local wrecks=0
  for i,sp in ipairs(spots) do
   if i%2==0 then
-   local cf=CF(sp.x,0,sp.z)*ANG(0,sp.alongZ and PI/2 or 0,0)*ANG(0,RAD(RF(-6,6)),0)
+   local cf=CF(sp.x,LOT,sp.z)*ANG(0,sp.alongZ and PI/2 or 0,0)*ANG(0,RAD(RF(-6,6)),0)
    if wrecks<18 then wrecks+=1; searchable(propFolder,'Abandoned car',cf,'Car') else Prop.car(propFolder,cf,nil,i%4==0) end
   end
  end
@@ -1414,52 +1416,54 @@ local function makeCompanion(plr)
  local model=Instance.new('Model'); model.Name='Companion_'..plr.UserId; model.Parent=companionFolder
  local rig,core=buildRobot(model,styleName,false); model.PrimaryPart=core
  local s=rig.s; local cur=V3(9,Y0,8); local yaw=0; local phase=0; local atk=nil; local last=os.clock()
- local ch0=plr.Character; local r0=ch0 and ch0:FindFirstChild('HumanoidRootPart'); if r0 then cur=V3(r0.Position.X+6,r0.Position.Y-3,r0.Position.Z) end
+ local ch0=plr.Character; local r0=ch0 and ch0:FindFirstChild('HumanoidRootPart')
+ if r0 then cur=V3(r0.Position.X+10,r0.Position.Y-3,r0.Position.Z+10) end
  rig:pose(CF(cur.X,cur.Y+FEET*s,cur.Z),{})
  task.spawn(function()
   while model.Parent and plr.Parent do
-   local dt=math.clamp(os.clock()-last,.03,.4); last=os.clock()
+   local dt=math.clamp(os.clock()-last,.02,.12); last=os.clock()
    local ch=plr.Character; local root=ch and ch:FindFirstChild('HumanoidRootPart')
    if root and not plr:GetAttribute('MenuPaused') then
-    local footY=root.Position.Y-3
-    -- Hold a deliberate following formation behind the player, not beside their shoulder.
-    -- Measure error from the target itself to prevent the old close-range orbit/jitter.
-    local target=root.Position-root.CFrame.LookVector*9+root.CFrame.RightVector*5
-    target=V3(target.X,footY,target.Z)
-    local toTarget=V3(target.X-cur.X,0,target.Z-cur.Z)
-    local targetDist=toTarget.Magnitude
-    local moving=targetDist>1.8
-    if targetDist>110 then
-     -- Recover only after a genuine separation (e.g. a long teleport), never on normal turns.
-     cur=target
-    elseif moving then
-     local alpha=1-math.exp(-dt*4.2)
-     local step=math.min(targetDist,math.max(0,targetDist*alpha))
-     cur=cur+toTarget.Unit*step
-     cur=V3(cur.X,cur.Y+(footY-cur.Y)*math.clamp(dt*5,0,1),cur.Z)
-    else
-     cur=V3(cur.X,cur.Y+(footY-cur.Y)*math.clamp(dt*5,0,1),cur.Z)
+    local velocity=root.AssemblyLinearVelocity; local flat=V3(velocity.X,0,velocity.Z)
+    local movingPlayer=flat.Magnitude>1.6; local moving=false
+    -- Follow travel direction only. Looking around cannot move the companion.
+    if movingPlayer then
+     local travel=flat.Unit; local side=V3(-travel.Z,0,travel.X)
+     local target=root.Position-travel*12+side*2
+     target=V3(target.X,root.Position.Y-3,target.Z)
+     local delta=V3(target.X-cur.X,0,target.Z-cur.Z); local dist=delta.Magnitude
+     if dist>120 then cur=target
+     elseif dist>1.35 then
+      local speed=math.clamp((dist-1)*2.1,0,15); local step=math.min(dist,speed*dt)
+      cur=cur+delta.Unit*step; moving=step>.04
+     end
+     cur=V3(cur.X,cur.Y+(target.Y-cur.Y)*math.clamp(dt*4,0,1),cur.Z)
+     if moving then yaw=turnToward(yaw,math.atan2(-travel.X,-travel.Z),math.min(1,dt*5)) end
     end
     local foe=nil; local nearest=48
     for _,enemy in ipairs(enemyFolder:GetChildren()) do
      local ecore=enemy:FindFirstChild('Torso'); local eh=enemy:FindFirstChildOfClass('Humanoid')
-     if enemy:GetAttribute('TargetedBy')==plr.UserId and ecore and eh and eh.Health>0 then local dd=(ecore.Position-root.Position).Magnitude; if dd<nearest then nearest=dd; foe=eh; model:SetAttribute('FoePos',ecore.Position) end end
+     if enemy:GetAttribute('TargetedBy')==plr.UserId and ecore and eh and eh.Health>0 then
+      local dd=(ecore.Position-root.Position).Magnitude
+      if dd<nearest then nearest=dd; foe=eh end
+     end
     end
-    local lookAt=root.Position
-    if foe and nearest<38 then
-     lookAt=model:GetAttribute('FoePos') or root.Position
-     if not atk and os.clock()-(model:GetAttribute('LastStrike') or 0)>1.5 then model:SetAttribute('LastStrike',os.clock()); atk={t=0,hit=false} end
+    if foe and nearest<38 and not atk and os.clock()-(model:GetAttribute('LastStrike') or 0)>1.5 then
+     model:SetAttribute('LastStrike',os.clock()); atk={t=0,hit=false}
     end
-    if atk then atk.t+=dt; if not atk.hit and atk.t>=.35 then atk.hit=true; if foe and foe.Health>0 then foe:TakeDamage(12) end end; if atk.t>=.75 then atk=nil end end
-    yaw=turnToward(yaw,math.atan2(-(lookAt.X-cur.X),-(lookAt.Z-cur.Z)),5.5*dt)
-    if moving then phase+=dt*9 end
-    local sw=moving and math.sin(phase)*.6 or 0
+    if atk then
+     atk.t+=dt
+     if not atk.hit and atk.t>=.35 then atk.hit=true; if foe and foe.Health>0 then foe:TakeDamage(12) end end
+     if atk.t>=.75 then atk=nil end
+    end
+    if moving then phase+=dt*8 end
+    local sw=moving and math.sin(phase)*.45 or 0
     local rots={LegL=ANG(sw,0,0),LegR=ANG(-sw,0,0),ArmL=ANG(-sw*.7,0,0),ArmR=ANG(sw*.5,0,0),Cape=ANG(.05,0,0)}
     if atk then local p=atk.t; local a=(p<.35) and (-.2+(p/.35)*2.9) or (2.7-((p-.35)/.4)*2.5); rots.ArmR=ANG(a,0,0) end
-    local bob=moving and math.abs(math.sin(phase))*.3*s or math.sin(os.clock()*2.2)*.1*s
+    local bob=moving and math.abs(math.sin(phase))*.22*s or 0
     rig:pose(CF(cur.X,cur.Y+FEET*s+bob,cur.Z)*ANG(0,yaw,0),rots)
    end
-   task.wait(.07)
+   task.wait(.05)
   end
  end)
  return model
