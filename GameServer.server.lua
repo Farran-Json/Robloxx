@@ -492,6 +492,42 @@ local function furnish(m,frame,kind,k,fh,X,Z)
   for i=0,2 do P('FilingCabinet',V3(3,6,2.4),bx1-1.6-i*3.2,fy+3,-Z+1.4,RGB(88,100,106),MAT.Metal) end
   P('ReceptionDesk',V3(10,3.4,3),mid,fy+1.7,Z-13,RGB(86,70,56),MAT.Wood)
   P('ReceptionTop',V3(10.4,.4,3.4),mid,fy+3.6,Z-13,PAL.lightSteel,MAT.Metal)
+ elseif kind=='Arcade' then
+  -- Distinct arcade floor: cabinet rows, racing games, prize counter and seating.
+  for i=0,3 do
+   local x=bx0+5+i*7
+   P('ArcadeCabinet',V3(3.8,6.8,3.2),x,fy+3.4,-Z+7,RGB(38,34,54),MAT.Metal)
+   deco(m,'ArcadeScreen',V3(2.7,2.6,.18),frame*CF(x,fy+5.1,-Z+5.34),pick({RGB(255,70,190),PAL.cyan,RGB(255,190,70)}),MAT.Neon)
+   P('ArcadeControlDeck',V3(3.4,.5,1.2),x,fy+3.1,-Z+5,RGB(70,62,82),MAT.Metal)
+   for j=1,2 do ball(m,'ArcadeButton',.28,frame*CF(x-.45+j*.65,fy+3.42,-Z+4.7),PAL.gold,MAT.Neon) end
+  end
+  for i=0,2 do
+   local x=bx0+5+i*8
+   P('RacingArcade',V3(5,5.8,7),x,fy+2.9,Z-15,RGB(42,54,68),MAT.Metal)
+   deco(m,'RacingScreen',V3(3.6,2.2,.2),frame*CF(x,fy+5,Z-18.55),PAL.cyan,MAT.Neon)
+   P('RacingSeat',V3(3.2,2,3.2),x,fy+1,Z-11,RGB(110,36,48),MAT.Fabric)
+  end
+  P('PrizeCounter',V3(12,3.2,3.2),mid,fy+1.6,Z-4,RGB(76,54,92),MAT.Metal)
+  deco(m,'PrizeDisplay',V3(11,3,.5),frame*CF(mid,fy+4,Z-4),RGB(255,110,210),MAT.Neon)
+  P('ArcadeSofa',V3(8,2,3),mid,fy+1,Z+1,RGB(70,62,88),MAT.Fabric)
+ elseif kind=='Hospital' then
+  -- Clinical ward: reception, beds, privacy screens, monitors and medical cabinets.
+  P('NursesStation',V3(13,3.2,3.6),mid,fy+1.6,Z-12,RGB(224,230,226),MAT.Metal)
+  P('NursesStationTop',V3(13.4,.35,3.9),mid,fy+3.35,Z-12,RGB(90,150,150),MAT.SmoothPlastic)
+  for i=0,2 do
+   local x=bx0+6+i*10
+   P('HospitalBedFrame',V3(4.8,1,8),x,fy+.8,-Z+9,RGB(150,164,166),MAT.Metal)
+   P('HospitalMattress',V3(4.5,.55,7.6),x,fy+1.55,-Z+9,RGB(226,232,226),MAT.Fabric)
+   P('HospitalPillow',V3(3.4,.45,1.4),x,fy+2,-Z+6.2,RGB(245,246,240),MAT.Fabric)
+   P('BedsideCabinet',V3(2.2,3,2.2),x+3.3,fy+1.5,-Z+7,RGB(210,218,214),MAT.Metal)
+   P('MedicalPrivacyScreen',V3(.18,6,8),x-3.1,fy+3,-Z+9,RGB(150,190,184),MAT.Fabric).Transparency=.18
+   deco(m,'PatientMonitor',V3(2.4,2,.25),frame*CF(x,fy+5.1,-Z+4.6),PAL.cyan,MAT.Neon)
+  end
+  for i=0,3 do
+   P('MedicalCabinet',V3(3.2,7,2),bx1-2,fy+3.5,-Z+2+i*5,RGB(218,226,220),MAT.Metal)
+   deco(m,'MedicalCabinetCross',V3(.9,2.4,.12),frame*CF(bx1-2,fy+4,-Z+.9+i*5),RGB(190,48,54),MAT.Neon)
+  end
+  P('TriageDesk',V3(8,3,3),mid,fy+1.5,Z-2,RGB(224,230,226),MAT.Metal)
  elseif kind=='Shop' then
   for i=0,2 do
    local z=-Z+5+i*7
@@ -681,9 +717,10 @@ local districts={
   {name='RESIDENTIAL BLOCK',kind='Residential',wall=RGB(136,116,94),trim=RGB(78,64,52),floors=5,roof='tank',lit=.35,pilasters=true,signColor=RGB(236,214,160)},
   {name='MUNICIPAL SERVICES',kind='Civic',wall=RGB(124,124,112),trim=RGB(74,74,68),floors=3,roof='ac',lit=.12,pilasters=true,signColor=RGB(236,226,190)},
   {name='OFFICE ANNEX',kind='Office',wall=RGB(104,114,122),trim=RGB(58,66,72),floors=6,roof='sign',lit=.25,signColor=RGB(120,220,255)},
+  {name='CITY GENERAL HOSPITAL',kind='Hospital',wall=RGB(190,202,198),trim=RGB(92,132,132),floors=5,roof='ac',lit=.32,signColor=RGB(220,70,76)},
   {name='CORNER MARKET',kind='Shop',wall=RGB(134,112,84),trim=RGB(76,62,46),floors=2,roof='ac',lit=.18,signColor=RGB(255,210,110)},
   {name='KATANA & BLADE WORKS',kind='Workshop',wall=RGB(96,60,56),trim=RGB(46,32,32),floors=2,roof='sign',lit=.2,signColor=RGB(255,90,90)},
-  {name='NEON ARCADE',kind='Shop',wall=RGB(70,66,90),trim=RGB(36,34,52),floors=3,roof='sign',lit=.4,signColor=RGB(230,110,255)},
+  {name='NEON ARCADE',kind='Arcade',wall=RGB(70,66,90),trim=RGB(36,34,52),floors=3,roof='sign',lit=.4,signColor=RGB(230,110,255)},
  },
  small={
   {name='MOTOR REPAIRS',kind='Workshop',wall=RGB(94,94,86),trim=RGB(54,54,50),floors=2,roof='ac',lit=.1,signColor=RGB(255,190,70)},
@@ -729,7 +766,7 @@ local function cityBlock(bx,bz)
    Prop.hydrant(propFolder,bf*V3(0,LOT,-1)); Prop.tree(propFolder,bf*V3(0,0,0),.9,'oak')
   end
  else -- mixed-use pair
-  local a=districts.mixed[((bx+bz)/120%8+8)%8+1]; local b=districts.mixed[((bx*2+bz)/120%8+9)%8+1]
+  local count=#districts.mixed; local a=districts.mixed[((bx+bz)/120%count+count)%count+1]; local b=districts.mixed[((bx*2+bz)/120%count+count+1)%count+1]
   for i,spec in ipairs({a,b}) do
    local s={}; for k,v in pairs(spec) do s[k]=v end
    s.w=38; s.d=52; s.access=2
@@ -813,7 +850,8 @@ local function cityProps()
  local wrecks=0
  for i,sp in ipairs(spots) do
   if i%2==0 then
-   local cf=CF(sp.x,LOT,sp.z)*ANG(0,sp.alongZ and PI/2 or 0,0)*ANG(0,RAD(RF(-6,6)),0)
+   local roadY=groundY(sp.x,sp.z)+.04
+    local cf=CF(sp.x,roadY,sp.z)*ANG(0,sp.alongZ and PI/2 or 0,0)*ANG(0,RAD(RF(-6,6)),0)
    if wrecks<18 then wrecks+=1; searchable(propFolder,'Abandoned car',cf,'Car') else Prop.car(propFolder,cf,nil,i%4==0) end
   end
  end
