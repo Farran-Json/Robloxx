@@ -131,10 +131,10 @@ local biomeTerrain={
  Fire ={base=MAT.Basalt,alt=MAT.Slate,patch=MAT.CrackedLava},
 }
 local palettes={
- Earth={ground=RGB(92,126,72),accent=RGB(112,170,84),metal=RGB(96,98,84)},
- Sand ={ground=RGB(205,172,112),accent=RGB(238,184,92),metal=RGB(136,102,70)},
- Snow ={ground=RGB(226,234,240),accent=RGB(120,200,232),metal=RGB(112,128,142)},
- Fire ={ground=RGB(60,52,52),accent=RGB(255,110,48),metal=RGB(66,56,54)},
+ Earth={ground=RGB(112,126,96),accent=RGB(128,164,104),metal=RGB(92,100,88)},
+ Sand ={ground=RGB(158,142,116),accent=RGB(204,164,100),metal=RGB(104,94,78)},
+ Snow ={ground=RGB(164,176,186),accent=RGB(132,190,214),metal=RGB(100,112,122)},
+ Fire ={ground=RGB(104,88,82),accent=RGB(206,112,76),metal=RGB(100,86,80)},
 }
 -- Facilities face the city. frontDir is the world direction the entrance looks along.
 local facilitySpecs={
@@ -996,7 +996,7 @@ end
 local function facility(name)
  local f=facilitySpecs[name]; local pal=palettes[name]
  local frame=CF(f.center.X,0,f.center.Z)*ANG(0,f.yaw,0)
- local s={name=f.sign,kind='Industrial',w=f.size.X,d=f.size.Z,floors=3,fh=f.size.Y/3,access=1,wall=f.color,trim=pal.metal,wmat=MAT.Metal,
+ local s={name=f.sign,kind='Industrial',w=f.size.X,d=f.size.Z,floors=3,fh=f.size.Y/3,access=1,wall=PAL.concrete,trim=PAL.darkSteel,wmat=MAT.Metal,
   roof='sign',doorW=16,doorH=14,signColor=pal.accent,bay=14,winW=7,lit=.1,floorColor=RGB(70,72,70),pilasters=true,doorColor=RGB(70,60,48)}
  local m=Build.building(biomeFolder,frame,s); m.Name=f.name
  -- accent light strip along the facade and loading apron props
@@ -1422,13 +1422,24 @@ local function makeCompanion(plr)
    local ch=plr.Character; local root=ch and ch:FindFirstChild('HumanoidRootPart')
    if root and not plr:GetAttribute('MenuPaused') then
     local footY=root.Position.Y-3
-    local flat=V3(root.Position.X-cur.X,0,root.Position.Z-cur.Z); local dist=flat.Magnitude
-    local moving=false
-    if dist>8 then
-     local target=root.Position+root.CFrame.RightVector*6-root.CFrame.LookVector*3
-     if dist>60 then cur=V3(target.X,footY,target.Z) else cur=cur:Lerp(V3(target.X,footY,target.Z),math.clamp(dt*7,.12,.6)) end
-     moving=true
-    else cur=V3(cur.X,cur.Y+(footY-cur.Y)*math.clamp(dt*8,0,1),cur.Z) end
+    -- Hold a deliberate following formation behind the player, not beside their shoulder.
+    -- Measure error from the target itself to prevent the old close-range orbit/jitter.
+    local target=root.Position-root.CFrame.LookVector*9+root.CFrame.RightVector*5
+    target=V3(target.X,footY,target.Z)
+    local toTarget=V3(target.X-cur.X,0,target.Z-cur.Z)
+    local targetDist=toTarget.Magnitude
+    local moving=targetDist>1.8
+    if targetDist>110 then
+     -- Recover only after a genuine separation (e.g. a long teleport), never on normal turns.
+     cur=target
+    elseif moving then
+     local alpha=1-math.exp(-dt*4.2)
+     local step=math.min(targetDist,math.max(0,targetDist*alpha))
+     cur=cur+toTarget.Unit*step
+     cur=V3(cur.X,cur.Y+(footY-cur.Y)*math.clamp(dt*5,0,1),cur.Z)
+    else
+     cur=V3(cur.X,cur.Y+(footY-cur.Y)*math.clamp(dt*5,0,1),cur.Z)
+    end
     local foe=nil; local nearest=48
     for _,enemy in ipairs(enemyFolder:GetChildren()) do
      local ecore=enemy:FindFirstChild('Torso'); local eh=enemy:FindFirstChildOfClass('Humanoid')
@@ -1440,7 +1451,7 @@ local function makeCompanion(plr)
      if not atk and os.clock()-(model:GetAttribute('LastStrike') or 0)>1.5 then model:SetAttribute('LastStrike',os.clock()); atk={t=0,hit=false} end
     end
     if atk then atk.t+=dt; if not atk.hit and atk.t>=.35 then atk.hit=true; if foe and foe.Health>0 then foe:TakeDamage(12) end end; if atk.t>=.75 then atk=nil end end
-    yaw=turnToward(yaw,math.atan2(-(lookAt.X-cur.X),-(lookAt.Z-cur.Z)),7*dt)
+    yaw=turnToward(yaw,math.atan2(-(lookAt.X-cur.X),-(lookAt.Z-cur.Z)),5.5*dt)
     if moving then phase+=dt*9 end
     local sw=moving and math.sin(phase)*.6 or 0
     local rots={LegL=ANG(sw,0,0),LegR=ANG(-sw,0,0),ArmL=ANG(-sw*.7,0,0),ArmR=ANG(sw*.5,0,0),Cape=ANG(.05,0,0)}
@@ -1448,7 +1459,7 @@ local function makeCompanion(plr)
     local bob=moving and math.abs(math.sin(phase))*.3*s or math.sin(os.clock()*2.2)*.1*s
     rig:pose(CF(cur.X,cur.Y+FEET*s+bob,cur.Z)*ANG(0,yaw,0),rots)
    end
-   task.wait(.05)
+   task.wait(.07)
   end
  end)
  return model
