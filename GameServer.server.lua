@@ -1040,7 +1040,7 @@ local depot=part(yard,'DepotKiosk',V3(8,7,2),CF(0,Y0+3.5,55),PAL.darkSteel,MAT.M
 local depotScreen=deco(yard,'DepotScreen',V3(6,4,.2),CF(0,Y0+4,53.85),PAL.cyan,MAT.Neon); glow(depotScreen,PAL.cyan,1.1,18)
 label(depotScreen,Enum.NormalId.Front,'DEPOT • UNLOAD',Color3.new(1,1,1),Enum.Font.GothamBlack)
 local depotPrompt=Instance.new('ProximityPrompt'); depotPrompt.ActionText='Unload'; depotPrompt.ObjectText='Scrapyard Depot'; depotPrompt.HoldDuration=.2; depotPrompt.MaxActivationDistance=14; depotPrompt.RequiresLineOfSight=false; depotPrompt.Parent=depot
-depotPrompt.Triggered:Connect(function(plr) local d=playerData[plr]; if d then d.carriedUnits=0; Notify:FireClient(plr,'SALVAGE STORED • backpack cleared'); send(plr) end end)
+depotPrompt.Triggered:Connect(function(plr) local d=playerData[plr]; if d then d.materials=d.materials or {}; for k,v in pairs(d.carriedMaterials or {}) do d.materials[k]=(d.materials[k] or 0)+v end; d.carriedMaterials={}; d.carriedUnits=0; Notify:FireClient(plr,'SALVAGE STORED • depot inventory updated'); send(plr) end end)
 -- spawn pads
 local spawnPads={}
 for i,x in ipairs({-14,0,14}) do
@@ -1268,7 +1268,7 @@ local function addLoot(biome,pos,amount)
   local d=state(plr); if not d then return end
   local key=anchor:GetAttribute('Item'); local amount=anchor:GetAttribute('Amount') or 1; local capacity=carryCapacity(d)
   if (d.carriedUnits or 0)+amount>capacity then notify(plr,'BACKPACK FULL • return to the depot or upgrade your pack/transport'); return end
-  d.materials[key]=(d.materials[key] or 0)+amount; d.carriedUnits=(d.carriedUnits or 0)+amount; d.xp+=2
+  d.carriedMaterials=d.carriedMaterials or {}; d.carriedMaterials[key]=(d.carriedMaterials[key] or 0)+amount; d.carriedUnits=(d.carriedUnits or 0)+amount; d.xp+=2
   notify(plr,'Recovered '..tostring(amount)..' '..key..' • '..d.carriedUnits..'/'..capacity..' carried'); send(plr); model:Destroy()
  end)
  return model
@@ -1785,13 +1785,13 @@ local recipes={
 }
 local baseCosts={[2]={Scrap=80,Steel=25,Bolts=35},[3]={Steel=90,Copper=60,Processor=12},[4]={Titanium=100,['Power Cell']=60,['Cryo Circuit']=30},[5]={['Plasma Core']=50,['Rare Processor']=35,Titanium=150}}
 local function fresh()
- return {materials={Scrap=0,Bolts=0,Copper=0,Rubber=0,Battery=0,Steel=0,Silicon=0,['Heat Alloy']=0,['Power Cell']=0,Titanium=0,['Cryo Circuit']=0,Processor=0,['Plasma Core']=0,['Rare Processor']=0},robots={},activeRobot='Scrapling',baseLevel=1,xp=0,transport='None',packLevel=1,carriedUnits=0,training={Strength=0,Stamina=0,Agility=0},trainingMode=nil,leagueRank=1,leagueWins=0}
+ return {materials={Scrap=0,Bolts=0,Copper=0,Rubber=0,Battery=0,Steel=0,Silicon=0,['Heat Alloy']=0,['Power Cell']=0,Titanium=0,['Cryo Circuit']=0,Processor=0,['Plasma Core']=0,['Rare Processor']=0},robots={},activeRobot='Scrapling',baseLevel=1,xp=0,transport='None',packLevel=1,carriedUnits=0,carriedMaterials={},training={Strength=0,Stamina=0,Agility=0},trainingMode=nil,leagueRank=1,leagueWins=0}
 end
 send=function(plr) if playerData[plr] then StateChanged:FireClient(plr,pack(playerData[plr])) end end
 local biomesPublic={}
 for name,b in pairs(biomeInfo) do biomesPublic[name]={level=b.level,desc=b.desc,materials=b.materials} end
 carryCapacity=function(d) return 30+((d.packLevel or 1)-1)*15+((d.transport=='Pushbike') and 40 or ((d.transport=='Motorbike') and 100 or ((d.transport=='Car') and 220 or 0))) end
-pack=function(d) return {materials=d.materials,robots=d.robots,activeRobot=d.activeRobot,baseLevel=d.baseLevel,xp=d.xp,transport=d.transport or 'None',packLevel=d.packLevel or 1,carriedUnits=d.carriedUnits or 0,carryCapacity=carryCapacity(d),training=d.training or {Strength=0,Stamina=0,Agility=0},trainingMode=d.trainingMode,leagueRank=d.leagueRank or 1,leagueWins=d.leagueWins or 0,unlimitedSupplies=UNLIMITED_SUPPLIES,recipes=recipes,baseCosts=baseCosts,biomes=biomesPublic} end
+pack=function(d) return {materials=d.materials,carriedMaterials=d.carriedMaterials or {},robots=d.robots,activeRobot=d.activeRobot,baseLevel=d.baseLevel,xp=d.xp,transport=d.transport or 'None',packLevel=d.packLevel or 1,carriedUnits=d.carriedUnits or 0,carryCapacity=carryCapacity(d),training=d.training or {Strength=0,Stamina=0,Agility=0},trainingMode=d.trainingMode,leagueRank=d.leagueRank or 1,leagueWins=d.leagueWins or 0,unlimitedSupplies=UNLIMITED_SUPPLIES,recipes=recipes,baseCosts=baseCosts,biomes=biomesPublic} end
 local function hasCost(d,c) if UNLIMITED_SUPPLIES then return true end; for k,v in pairs(c) do if (d.materials[k] or 0)<v then return false,k,v end end return true end
 local function spend(d,c) if UNLIMITED_SUPPLIES then return end; for k,v in pairs(c) do d.materials[k]=(d.materials[k] or 0)-v end end
 
@@ -1825,7 +1825,7 @@ Action.OnServerInvoke=function(plr,action,arg)
   if d.transport=='Motorbike' then return {ok=false,message='You already own the motorbike'} end
   local cost={Steel=40,Rubber=20,Battery=10}; local ok,k,v=hasCost(d,cost); if not ok then return {ok=false,message='Garage needs '..v..' '..k} end
   spend(d,cost); d.transport='Motorbike'; spawnBike(plr,'Motorbike'); send(plr); return {ok=true,message='Motorbike purchased • faster travel unlocked'}
- elseif action=='DepositLoad' then d.carriedUnits=0; send(plr); return {ok=true,message='Load deposited at the depot • backpack emptied'}
+ elseif action=='DepositLoad' then d.materials=d.materials or {}; for k,v in pairs(d.carriedMaterials or {}) do d.materials[k]=(d.materials[k] or 0)+v end; d.carriedMaterials={}; d.carriedUnits=0; send(plr); return {ok=true,message='Load deposited at the depot • backpack emptied'}
  elseif action=='UpgradePack' then
   local level=d.packLevel or 1; if level>=5 then return {ok=false,message='Backpack is fully upgraded'} end
   local cost={Scrap=25*level,Bolts=10*level}; local ok,k,v=hasCost(d,cost); if not ok then return {ok=false,message='Backpack upgrade needs '..v..' '..k} end
@@ -1919,7 +1919,7 @@ local function onPlayer(plr)
  if STORE then local ok,saved=pcall(function() return STORE:GetAsync('u'..plr.UserId) end); if ok and type(saved)=='table' then for k,v in pairs(saved) do d[k]=v end end end
  if UNLIMITED_SUPPLIES then for material in pairs(d.materials) do d.materials[material]=999999 end end
  if not d.robots.Scrapling then d.robots.Scrapling={power=8,level=1} end
- d.packLevel=d.packLevel or 1; d.carriedUnits=d.carriedUnits or 0
+ d.packLevel=d.packLevel or 1; d.carriedUnits=d.carriedUnits or 0; d.carriedMaterials=d.carriedMaterials or {}
  d.training=d.training or {Strength=0,Stamina=0,Agility=0}; d.leagueRank=d.leagueRank or 1; d.leagueWins=d.leagueWins or 0; d.trainingMode=nil
  playerData[plr]=d
  spawnCounter+=1; local pad=spawnPads[(spawnCounter%3)+1]
