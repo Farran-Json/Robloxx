@@ -984,25 +984,9 @@ local function station(name,pos,color,tab)
  local pp=Instance.new('ProximityPrompt'); pp.ActionText='Access'; pp.ObjectText=name; pp.HoldDuration=.15; pp.MaxActivationDistance=16; pp.RequiresLineOfSight=false; pp.Parent=screen
  pp.Triggered:Connect(function(plr) OpenStation:FireClient(plr,tab) end)
 end
-station('Robot Assembly',V3(-28,0,-2),RGB(71,185,225),'Crafting'); station('Research Bench',V3(28,0,-2),RGB(151,108,225),'Research')
-station('Scrap Refinery',V3(-28,0,27),RGB(224,155,65),'Refinery'); station('Base Control',V3(28,0,27),RGB(95,205,135),'Base')
+-- Shared central terminals removed; production stations belong to each player's plot.
 
-do
- local hall=Instance.new('Model'); hall.Name='CentralRobotWorks'; hall.Parent=yard
- part(hall,'HallFoundation',V3(94,.8,92),CF(0,Y0+.4,18),RGB(54,62,68),MAT.Concrete)
- part(hall,'HallBackWall',V3(94,21,2),CF(0,Y0+10.5,-28),RGB(58,68,76),MAT.Metal)
- part(hall,'HallLeftWall',V3(2,21,92),CF(-47,Y0+10.5,18),RGB(58,68,76),MAT.Metal)
- part(hall,'HallRightWall',V3(2,21,92),CF(47,Y0+10.5,18),RGB(58,68,76),MAT.Metal)
- part(hall,'HallFrontWingL',V3(34,18,2),CF(-30,Y0+9,64),RGB(58,68,76),MAT.Metal)
- part(hall,'HallFrontWingR',V3(34,18,2),CF(30,Y0+9,64),RGB(58,68,76),MAT.Metal)
- part(hall,'HallFrontLintel',V3(26,3,2),CF(0,Y0+19.5,64),PAL.hazard,MAT.Metal)
- part(hall,'HallRoof',V3(96,1.4,94),CF(0,Y0+21.5,18),RGB(38,46,54),MAT.Metal)
- for _,x in ipairs({-43,-23,0,23,43}) do part(hall,'RoofRib',V3(1.2,1.2,92),CF(x,Y0+22.3,18),PAL.steel,MAT.Metal) end
- for _,x in ipairs({-46,46}) do local win=deco(hall,'HallWindow',V3(.25,7,34),CF(x,Y0+12,18),RGB(75,174,196),MAT.Glass); win.Transparency=.35 end
- local sign=part(hall,'WorksSign',V3(32,5,.7),CF(0,Y0+17,65.2),PAL.darkSteel,MAT.Metal)
- label(sign,Enum.NormalId.Back,'ROBOT WORKS  /  ASSEMBLY • RESEARCH • REFINERY',PAL.cyan,Enum.Font.GothamBlack)
-end
-
+-- CentralRobotWorks removed: the ScrapDome now owns the city-centre landmark.
 
 -- BASE GYM: interactive robot training room and fight league board.
 do
@@ -1086,22 +1070,22 @@ end
 Prop.container(yard,CF(-82,Y0,-8),RGB(168,66,50)); Prop.container(yard,CF(82,Y0,-8),RGB(48,94,128))
 Prop.scrapPile(yard,V3(-82,Y0,30),.8); Prop.scrapPile(yard,V3(82,Y0,30),.8)
 do
- local core=deco(yard,'ArrivalBeaconCore',V3(5,1,5),CF(0,Y0+5.5,48),PAL.cyan,MAT.SmoothPlastic); glow(core,PAL.cyan,1.4,26)
- local sign=part(yard,'ArrivalSign',V3(24,4,.6),CF(0,Y0+9,48),PAL.darkSteel,MAT.Metal); label(sign,Enum.NormalId.Back,'SCRAPYARD  /  HOME',PAL.gold,Enum.Font.GothamBlack)
+ local core=deco(yard,'ArrivalBeaconCore',V3(5,1,5),CF(0,Y0+5.5,118),PAL.cyan,MAT.SmoothPlastic); glow(core,PAL.cyan,1.4,26)
+ local sign=part(yard,'ArrivalSign',V3(24,4,.6),CF(0,Y0+9,118),PAL.darkSteel,MAT.Metal); label(sign,Enum.NormalId.Back,'SCRAPYARD  /  HOME',PAL.gold,Enum.Font.GothamBlack)
 
 end
 -- Depot kiosk
-local depot=part(yard,'DepotKiosk',V3(8,7,2),CF(0,Y0+3.5,82),PAL.darkSteel,MAT.Metal)
-local depotScreen=deco(yard,'DepotScreen',V3(6,4,.2),CF(0,Y0+4,80.85),PAL.cyan,MAT.SmoothPlastic); glow(depotScreen,PAL.cyan,1.1,18)
+local depot=part(yard,'DepotKiosk',V3(8,7,2),CF(0,Y0+3.5,142),PAL.darkSteel,MAT.Metal)
+local depotScreen=deco(yard,'DepotScreen',V3(6,4,.2),CF(0,Y0+4,140.85),PAL.cyan,MAT.SmoothPlastic); glow(depotScreen,PAL.cyan,1.1,18)
 label(depotScreen,Enum.NormalId.Front,'DEPOT • UNLOAD',Color3.new(1,1,1),Enum.Font.GothamBlack)
 local depotPrompt=Instance.new('ProximityPrompt'); depotPrompt.ActionText='Unload'; depotPrompt.ObjectText='Scrapyard Depot'; depotPrompt.HoldDuration=.2; depotPrompt.MaxActivationDistance=14; depotPrompt.RequiresLineOfSight=false; depotPrompt.Parent=depot
 depotPrompt.Triggered:Connect(function(plr) local d=playerData[plr]; if d then d.materials=d.materials or {}; for k,v in pairs(d.carriedMaterials or {}) do d.materials[k]=(d.materials[k] or 0)+v end; d.carriedMaterials={}; d.carriedUnits=0; Notify:FireClient(plr,'SALVAGE STORED • depot inventory updated'); send(plr) end end)
 -- spawn pads
 local spawnPads={}
 for i,x in ipairs({-14,0,14}) do
- local sp=Instance.new('SpawnLocation'); sp.Name='CitySpawn_'..i; sp.Size=V3(9,.4,9); sp.CFrame=CF(x,Y0+.2,38); sp.Anchored=true; sp.Neutral=true; sp.CanCollide=true
+ local sp=Instance.new('SpawnLocation'); sp.Name='CitySpawn_'..i; sp.Size=V3(9,.4,9); sp.CFrame=CF(x,Y0+.2,158); sp.Anchored=true; sp.Neutral=true; sp.CanCollide=true
  sp.Material=MAT.DiamondPlate; sp.Color=PAL.darkSteel; sp.TopSurface=Enum.SurfaceType.Smooth; sp.Parent=map
- local ring=deco(map,'SpawnRing',V3(7,.1,7),CF(x,Y0+.5,38),PAL.cyan,MAT.SmoothPlastic); ring.Transparency=.5
+ local ring=deco(map,'SpawnRing',V3(7,.1,7),CF(x,Y0+.5,158),PAL.cyan,MAT.SmoothPlastic); ring.Transparency=.5
  spawnPads[i]=sp
 end
 
@@ -1112,28 +1096,40 @@ local plotModels={}
 local plotAssignments={}
 local renderFactoryMachine
 local plotDefs={
- {x=-450,z=-450,accent=RGB(90,205,220),name='NORTHWEST FACTORY'},
- {x=450,z=-450,accent=RGB(228,172,72),name='NORTHEAST FACTORY'},
- {x=-450,z=450,accent=RGB(206,92,92),name='SOUTHWEST FACTORY'},
- {x=450,z=450,accent=RGB(150,112,226),name='SOUTHEAST FACTORY'},
- {x=0,z=-470,accent=RGB(112,194,126),name='FIFTH FACTORY'},
+ {x=0,z=-520,accent=RGB(90,205,220),name='NORTH FACTORY'},
+ {x=495,z=-160,accent=RGB(228,172,72),name='EAST FACTORY'},
+ {x=305,z=420,accent=RGB(206,92,92),name='SOUTHEAST FACTORY'},
+ {x=-305,z=420,accent=RGB(150,112,226),name='SOUTHWEST FACTORY'},
+ {x=-495,z=-160,accent=RGB(112,194,126),name='WEST FACTORY'},
 }
 for i,def in ipairs(plotDefs) do
  local m=Instance.new('Model'); m.Name='FactoryPlot_'..i; m.Parent=plotFolder; plotModels[i]=m
  local x,z=def.x,def.z
+ Terrain:FillBlock(CF(x,35,z),V3(150,90,142),Enum.Material.Air)
+ Terrain:FillBlock(CF(x,Y0-4,z),V3(150,8,142),MAT.Concrete)
  part(m,'FactoryFoundation',V3(104,.8,96),CF(x,Y0-.4,z),RGB(52,58,58),MAT.Concrete)
  for _,side in ipairs({{0,-48,true},{0,48,true},{-52,0,false},{52,0,false}}) do
   local sx,sz=side[3] and 104 or .8,side[3] and .8 or 96
   local rail=part(m,'PlotPerimeter',V3(sx,5,sz),CF(x+side[1],Y0+2.5,z+side[2]),PAL.darkSteel,MAT.Metal)
   rail.Transparency=.18
  end
- for bay=1,3 do
-  local bx=x-32+(bay-1)*32
-  local pad=part(m,'MachineBay_'..bay,V3(27,.22,25),CF(bx,Y0+.12,z-9),RGB(40,48,50),MAT.DiamondPlate)
-  local trim=deco(m,'BayGlow',V3(27,.18,.35),CF(bx,Y0+.25,z-21.3),def.accent,MAT.Neon); glow(trim,def.accent,.45,12)
-  local labelPart=part(m,'BayName',V3(20,.2,.2),CF(bx,Y0+1,z+5),PAL.ink,MAT.Metal)
-  label(labelPart,Enum.NormalId.Top,({'EXTRACTOR','PARTS DROPPER','ASSEMBLY LINE'})[bay],def.accent,Enum.Font.GothamBold)
+ for bay=1,6 do
+  local col=(bay-1)%3; local row=math.floor((bay-1)/3); local bx=x-32+col*32; local bz=z-24+row*43
+  part(m,'MachineBay_'..bay,V3(27,.22,34),CF(bx,Y0+.12,bz),RGB(40,48,50),MAT.DiamondPlate)
+  local trim=deco(m,'BayGlow',V3(27,.18,.35),CF(bx,Y0+.25,bz-15.7),def.accent,MAT.Neon); glow(trim,def.accent,.45,12)
+  local labelPart=part(m,'BayName',V3(20,.2,.2),CF(bx,Y0+1,bz+15),PAL.ink,MAT.Metal); label(labelPart,Enum.NormalId.Top,'PRODUCTION BAY '..bay,def.accent,Enum.Font.GothamBold)
+  for _,side in ipairs({-1,1}) do deco(m,'BayHazardMarking',V3(1.2,.08,29),CF(bx+side*12.2,Y0+.27,bz),PAL.hazard,MAT.SmoothPlastic) end
  end
+ part(m,'WarehouseRearWall',V3(104,16,1.2),CF(x,Y0+8,z-47.4),PAL.darkSteel,MAT.Metal)
+ part(m,'WarehouseSideLeft',V3(1.2,16,94),CF(x-51.4,Y0+8,z),PAL.darkSteel,MAT.Metal)
+ part(m,'WarehouseSideRight',V3(1.2,16,94),CF(x+51.4,Y0+8,z),PAL.darkSteel,MAT.Metal)
+ for _,cx in ipairs({-45,45}) do part(m,'RoofColumn',V3(1.5,18,1.5),CF(x+cx,Y0+9,z-44),PAL.steel,MAT.Metal) end
+ part(m,'WarehouseRoofBeam',V3(104,1.5,3),CF(x,Y0+17,z-44),PAL.hazard,MAT.Metal)
+ local storage=part(m,'StarterWarehouseLocker',V3(12,7,5),CF(x,Y0+3.5,z+34),PAL.steel,MAT.Metal); label(storage,Enum.NormalId.Front,'MATERIAL STORAGE',PAL.gold,Enum.Font.GothamBlack)
+ part(m,'RobotServiceCradle',V3(16,.8,12),CF(x,Y0+.6,z+12),PAL.darkSteel,MAT.Metal)
+ for _,cx in ipairs({-6,6}) do part(m,'CradlePillar',V3(1,9,1),CF(x+cx,Y0+5,z+12),PAL.steel,MAT.Metal) end
+ part(m,'CradleCrossbar',V3(14,1,1),CF(x,Y0+9,z+12),PAL.gold,MAT.Metal)
+
  local sign=part(m,'FactorySign',V3(30,7,.8),CF(x,Y0+7,z+39),PAL.ink,MAT.Metal)
  label(sign,Enum.NormalId.Back,def.name,def.accent,Enum.Font.GothamBlack)
  local neon=deco(m,'FactorySignGlow',V3(30,.25,1),CF(x,Y0+3.1,z+39),def.accent,MAT.Neon); glow(neon,def.accent,.8,24)
@@ -1155,7 +1151,7 @@ end
 -- CENTRAL COMMUNITY FIGHT ARENA, just beyond the city blocks.
 do
  local arena=Instance.new('Model'); arena.Name='CommunityFightArena'; arena.Parent=cityFolder
- local ax,az=0,340
+ local ax,az=0,0
  part(arena,'ArenaApron',V3(116,1,92),CF(ax,Y0-.15,az),RGB(56,60,62),MAT.Concrete)
  part(arena,'RingPlatform',V3(52,2,42),CF(ax,Y0+1,az),RGB(28,32,36),MAT.Metal)
  part(arena,'RingCanvas',V3(48,.35,38),CF(ax,Y0+2.15,az),RGB(188,180,158),MAT.Fabric)
@@ -1186,6 +1182,8 @@ local sharedLevel=0
 local function rebuildSharedBase(level)
  if level==sharedLevel then return end
  sharedLevel=level
+ local obsolete=baseFolder:FindFirstChild('Compound'); if obsolete then obsolete:Destroy() end
+ return -- base upgrades now expand personal factories, not a shared central hall
  local old=baseFolder:FindFirstChild('Compound'); if old then old:Destroy() end
  local m=Instance.new('Model'); m.Name='Compound'; m.Parent=baseFolder
  local wasBuilding=BUILDING; BUILDING=false
