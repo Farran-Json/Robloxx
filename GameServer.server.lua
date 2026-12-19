@@ -975,7 +975,10 @@ do
  G('GymLeftWall',V3(1,12,34),-21,6,-82,RGB(62,70,76),MAT.Metal)
  G('GymRightWall',V3(1,12,34),21,6,-82,RGB(62,70,76),MAT.Metal)
  G('GymRoofBeam',V3(42,1,1),0,12,-82,PAL.hazard,MAT.Metal)
+ G('GymRoof',V3(42,.8,34),0,12.5,-82,RGB(42,48,54),MAT.Metal)
+ G('GymEntrancePostL',V3(1.2,12,1.2),-20,6,-65, PAL.steel,MAT.Metal); G('GymEntrancePostR',V3(1.2,12,1.2),20,6,-65,PAL.steel,MAT.Metal)
  G('GymSign',V3(18,3,.4),0,9.5,-98.3,RGB(35,48,56),MAT.Metal)
+ label(gym:FindFirstChild('GymSign'),Enum.NormalId.Back,'ROBOT TRAINING GYM',PAL.cyan,Enum.Font.GothamBlack)
  local sign=G('GymSignGlow',V3(16,2,.15),0,9.5,-98.55,PAL.cyan,MAT.Neon); sign.CanCollide=false
  G('PunchBagChain',V3(.25,3,.25),-11,10,-79,PAL.lightSteel,MAT.Metal)
  G('PunchBag',V3(2.8,6,2.8),-11,6.5,-79,RGB(150,42,48),MAT.Fabric)
