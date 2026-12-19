@@ -1954,7 +1954,7 @@ local factoryMachineDefs={
 local function spawnFactoryMachine(plr,name)
  local slot=plr:GetAttribute('FactoryPlot'); local plot=slot and plotModels[slot]; if not plot then return end
  local old=plot:FindFirstChild('Machine_'..name); if old then old:Destroy() end
- local positions={HeadLine={1,1},Extractor={1,1},PartsDropper={2,1},AssemblyLine={3,1},UpgradeCradle={1,2},Refinery={2,2},ResearchLab={3,2}}; local pos=positions[name] or {1,1}; local def=plotDefs[slot]
+ local positions={HeadLine={1,1},Extractor={2,1},PartsDropper={3,1},AssemblyLine={1,2},UpgradeCradle={2,2},Refinery={3,2},ResearchLab={0,2}}; local pos=positions[name] or {1,1}; local def=plotDefs[slot]
  local x=def.x-32+(pos[1]-1)*32; local z=def.z+(pos[2]==1 and -23 or 23)
  local model=Instance.new('Model'); model.Name='Machine_'..name; model.Parent=plot; local col=(name=='ResearchLab') and PAL.cyan or ((name=='AssemblyLine') and PAL.gold or PAL.steel)
  part(model,'MachineBase',V3(22,1.5,22),CF(x,Y0+.9,z),PAL.darkSteel,MAT.Metal)
@@ -2289,7 +2289,6 @@ local function onPlayer(plr)
  d.materials=d.materials or fresh().materials; d.baseLevel=math.max(1,tonumber(d.baseLevel) or 1); d.titanActive=false; d.inExpedition=false; d.factoryMachines=d.factoryMachines or fresh().factoryMachines; d.brainType=d.brainType or 'Unassigned'; d.factoryRunning={}
   if d.brainType=='Unassigned' then d.factoryMachines.HeadLine=false; d.robots=d.robots or {}; d.robots.Scrapling=nil; d.activeRobot='Unbuilt' else d.factoryMachines.HeadLine=true; d.robots=d.robots or {}; d.robots.Scrapling=d.robots.Scrapling or {power=8,level=1}; d.activeRobot=d.activeRobot or 'Scrapling' end
   for material,amount in pairs(d.materials) do if type(amount)=='number' and amount>120 then d.materials[material]=120 end end
- if not d.robots.Scrapling then d.robots.Scrapling={power=8,level=1} end
  for _,robot in pairs(d.robots) do robot.level=math.max(1,tonumber(robot.level) or 1); robot.power=tonumber(robot.power) or 8 end
  d.packLevel=d.packLevel or 1; d.carriedUnits=d.carriedUnits or 0; d.carriedMaterials=d.carriedMaterials or {}
  d.packLevel=d.packLevel or 1; d.carriedUnits=d.carriedUnits or 0; d.carriedMaterials=d.carriedMaterials or {}; d.assemblyBusy=nil
