@@ -492,6 +492,42 @@ local function furnish(m,frame,kind,k,fh,X,Z)
   for i=0,2 do P('FilingCabinet',V3(3,6,2.4),bx1-1.6-i*3.2,fy+3,-Z+1.4,RGB(88,100,106),MAT.Metal) end
   P('ReceptionDesk',V3(10,3.4,3),mid,fy+1.7,Z-13,RGB(86,70,56),MAT.Wood)
   P('ReceptionTop',V3(10.4,.4,3.4),mid,fy+3.6,Z-13,PAL.lightSteel,MAT.Metal)
+ elseif kind=='Hotel' then
+  -- Guest-room layout: bed, luggage area, wardrobe, desk and private wash area.
+  P('HotelBedBase',V3(7,.8,9),bx0+4,fy+.7,-Z+7,RGB(86,66,52),MAT.Wood)
+  P('HotelMattress',V3(6.6,.7,8.6),bx0+4,fy+1.45,-Z+7,RGB(224,220,208),MAT.Fabric)
+  P('HotelHeadboard',V3(7,4,.5),bx0+4,fy+2.5,-Z+2.5,RGB(92,70,56),MAT.Wood)
+  P('HotelWardrobe',V3(5,9,3),bx1-2.5,fy+4.5,-Z+2,RGB(92,70,54),MAT.Wood)
+  P('HotelDesk',V3(6,2.8,2.8),mid+2,fy+1.4,Z-10,RGB(100,78,58),MAT.Wood)
+  P('HotelLuggageBench',V3(4,1.8,2),bx0+4,fy+.9,Z-8,RGB(78,62,52),MAT.Fabric)
+  P('HotelBathroomVanity',V3(5,3,2.4),bx1-3,fy+1.5,Z-12,RGB(206,210,204),MAT.Metal)
+  P('HotelMirror',V3(3,.1,3),bx1-3,fy+4,Z-13.2,PAL.glass,MAT.Glass)
+ elseif kind=='Bank' then
+  -- Public banking hall with teller windows and a secure rear vault.
+  P('BankCounter',V3(20,3.4,3),mid,fy+1.7,Z-9,RGB(92,78,60),MAT.Wood)
+  for i=0,2 do
+   local x=mid-6+i*6
+   P('TellerScreen',V3(4,.18,2.2),x,fy+4.5,Z-9, PAL.glass,MAT.Glass)
+   P('TellerTerminal',V3(2.4,1.6,1.4),x,fy+3.5,Z-7.7,PAL.ink,MAT.Metal)
+   P('QueuePost',V3(.35,3,.35),x,fy+1.5,Z-2,PAL.gold,MAT.Metal)
+  end
+  P('BankVaultFrame',V3(10,10,1.2),mid,fy+5,-Z+2,PAL.darkSteel,MAT.Metal)
+  P('BankVaultDoor',V3(8,8,.8),mid,fy+4.5,-Z+2.8,RGB(92,104,110),MAT.Metal)
+  cylY(m,'VaultWheel',.5,3,frame*CF(mid,fy+4.5,-Z+2.25),PAL.lightSteel,MAT.Metal)
+  P('BankWaitingBench',V3(8,1.8,2),mid,fy+.9,Z+1,RGB(76,82,84),MAT.Fabric)
+ elseif kind=='Cafe' then
+  -- Cafe/restaurant layout with dining tables, chairs and a working service area.
+  for i=0,2 do
+   local x=bx0+5+i*9
+   P('CafeTable',V3(4.5,2.8,4.5),x,fy+1.4,-Z+8,RGB(112,78,52),MAT.Wood)
+   for _,o in ipairs({{-3,0},{3,0},{0,-3},{0,3}}) do
+    P('CafeChair',V3(1.6,2,1.6),x+o[1],fy+1,-Z+8+o[2],RGB(74,58,46),MAT.Wood)
+   end
+  end
+  P('CafeServiceCounter',V3(13,3.2,3.2),mid,fy+1.6,Z-11,RGB(92,64,48),MAT.Wood)
+  P('CafeEspressoMachine',V3(3.4,2.4,2),mid-3,fy+4,Z-11, PAL.lightSteel,MAT.Metal)
+  P('CafeKitchenRange',V3(5,2.8,3),bx1-3,fy+1.4,-Z+3,PAL.darkSteel,MAT.Metal)
+  P('CafeMenuBoard',V3(9,4,.25),mid,fy+7,Z-13,RGB(34,40,38),MAT.Slate)
  elseif kind=='Arcade' then
   -- Distinct arcade floor: cabinet rows, racing games, prize counter and seating.
   for i=0,3 do
@@ -515,7 +551,7 @@ local function furnish(m,frame,kind,k,fh,X,Z)
   P('NursesStation',V3(13,3.2,3.6),mid,fy+1.6,Z-12,RGB(224,230,226),MAT.Metal)
   P('NursesStationTop',V3(13.4,.35,3.9),mid,fy+3.35,Z-12,RGB(90,150,150),MAT.SmoothPlastic)
   for i=0,2 do
-   local x=bx0+6+i*10
+   local x=bx0+6+i*8
    P('HospitalBedFrame',V3(4.8,1,8),x,fy+.8,-Z+9,RGB(150,164,166),MAT.Metal)
    P('HospitalMattress',V3(4.5,.55,7.6),x,fy+1.55,-Z+9,RGB(226,232,226),MAT.Fabric)
    P('HospitalPillow',V3(3.4,.45,1.4),x,fy+2,-Z+6.2,RGB(245,246,240),MAT.Fabric)
@@ -707,12 +743,12 @@ end
 local districts={
  tower={
   {name='MERIDIAN TOWER',kind='Office',wall=RGB(88,104,120),trim=RGB(44,52,60),floors=12,roof='antenna',lit=.32,pilasters=true,signColor=RGB(120,220,255)},
-  {name='CROWN HOTEL',kind='Residential',wall=RGB(160,144,120),trim=RGB(90,74,58),floors=9,roof='crown',lit=.3,pilasters=true,signColor=RGB(255,210,120)},
-  {name='UNION BANK',kind='Civic',wall=RGB(176,172,160),trim=RGB(100,98,92),floors=7,roof='ac',lit=.2,pilasters=true,signColor=RGB(236,224,180)},
+  {name='CROWN HOTEL',kind='Hotel',wall=RGB(160,144,120),trim=RGB(90,74,58),floors=9,roof='crown',lit=.3,pilasters=true,signColor=RGB(255,210,120)},
+  {name='UNION BANK',kind='Bank',wall=RGB(176,172,160),trim=RGB(100,98,92),floors=7,roof='ac',lit=.2,pilasters=true,signColor=RGB(236,224,180)},
   {name='SIGNAL TELECOM',kind='Office',wall=RGB(72,80,92),trim=RGB(36,40,48),floors=14,roof='antenna',lit=.28,pilasters=true,signColor=RGB(255,110,110)},
  },
  mixed={
-  {name='RAMEN-YA & FLATS',kind='Shop',wall=RGB(142,86,70),trim=RGB(66,46,40),floors=4,roof='tank',lit=.3,signColor=RGB(255,140,110)},
+  {name='RAMEN-YA & FLATS',kind='Cafe',wall=RGB(142,86,70),trim=RGB(66,46,40),floors=4,roof='tank',lit=.3,signColor=RGB(255,140,110)},
   {name='HARDWARE & ELECTRICAL',kind='Shop',wall=RGB(94,112,114),trim=RGB(52,62,64),floors=3,roof='ac',lit=.15,signColor=RGB(130,230,230)},
   {name='RESIDENTIAL BLOCK',kind='Residential',wall=RGB(136,116,94),trim=RGB(78,64,52),floors=5,roof='tank',lit=.35,pilasters=true,signColor=RGB(236,214,160)},
   {name='MUNICIPAL SERVICES',kind='Civic',wall=RGB(124,124,112),trim=RGB(74,74,68),floors=3,roof='ac',lit=.12,pilasters=true,signColor=RGB(236,226,190)},
@@ -725,7 +761,7 @@ local districts={
  small={
   {name='MOTOR REPAIRS',kind='Workshop',wall=RGB(94,94,86),trim=RGB(54,54,50),floors=2,roof='ac',lit=.1,signColor=RGB(255,190,70)},
   {name='ROW HOUSES',kind='Residential',wall=RGB(142,98,78),trim=RGB(80,58,48),floors=3,roof='tank',lit=.3,signColor=RGB(236,214,160)},
-  {name='CORNER CAFE',kind='Shop',wall=RGB(126,128,106),trim=RGB(70,72,58),floors=2,roof='ac',lit=.25,signColor=RGB(255,200,140)},
+  {name='CORNER CAFE',kind='Cafe',wall=RGB(126,128,106),trim=RGB(70,72,58),floors=2,roof='ac',lit=.25,signColor=RGB(255,200,140)},
   {name='APARTMENTS',kind='Residential',wall=RGB(122,108,100),trim=RGB(70,60,56),floors=4,roof='tank',lit=.35,signColor=RGB(236,214,160)},
  },
 }
