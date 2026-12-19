@@ -161,14 +161,16 @@ refresh=function()
   card('Unload load','Deposit your collected salvage and free your backpack.','UNLOAD',function() act('DepositLoad') end,T.accent)
   local grid=make('Frame',{BackgroundTransparency=1,Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,LayoutOrder=nextOrder(),ZIndex=4},body)
   make('UIGridLayout',{CellSize=UDim2.new(.333,-8,0,60),CellPadding=UDim2.fromOffset(8,8),SortOrder=Enum.SortOrder.Name},grid)
-  local keys={}; for k in pairs(state.materials or {}) do table.insert(keys,k) end; table.sort(keys)
+  local keys={}; for k,v in pairs(state.carriedMaterials or {}) do if v>0 then table.insert(keys,k) end end; table.sort(keys)
   for _,k in ipairs(keys) do
    local tile=make('Frame',{Name=k,BackgroundColor3=T.card,ZIndex=4},grid); corner(tile,9)
    make('Frame',{Position=UDim2.fromOffset(10,14),Size=UDim2.fromOffset(32,32),BackgroundColor3=itemColors[k] or T.sub,ZIndex=5},tile); corner(tile:FindFirstChildOfClass('Frame'),8)
    make('TextLabel',{BackgroundTransparency=1,Position=UDim2.fromOffset(52,9),Size=UDim2.new(1,-58,0,20),Text=k,TextColor3=T.sub,Font=FONT,TextSize=12,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=5},tile)
-   make('TextLabel',{BackgroundTransparency=1,Position=UDim2.fromOffset(52,28),Size=UDim2.new(1,-58,0,24),Text=state.unlimitedSupplies and '∞' or tostring(state.materials[k]),TextColor3=T.text,Font=FONTB,TextSize=18,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=5},tile)
+   make('TextLabel',{BackgroundTransparency=1,Position=UDim2.fromOffset(52,28),Size=UDim2.new(1,-58,0,24),Text=tostring((state.carriedMaterials or {})[k] or 0),TextColor3=T.text,Font=FONTB,TextSize=18,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=5},tile)
   end
-  if state.unlimitedSupplies then para('UNLIMITED SUPPLIES ENABLED  ·  crafting, upgrades and transport purchases do not consume resources.',T.good,34) end
+  local stored={}; for k,v in pairs(state.materials or {}) do if v>0 then table.insert(stored,k..' ×'..tostring(v)) end end; table.sort(stored)
+  para('DEPOT STORAGE  ·  '..(#stored>0 and table.concat(stored,'   •   ') or 'Empty'),T.sub,54)
+  if state.unlimitedSupplies then para('UNLIMITED SUPPLIES ENABLED  ·  crafting, upgrades and transport purchases do not consume depot stock.',T.good,34) end
  elseif selected=='Robots' then
   heading('ROBOT UPGRADE CRADLE')
   para('Your active robot is laid out on the service cradle. The upgrade machine installs stronger systems and armour.',nil,38)
