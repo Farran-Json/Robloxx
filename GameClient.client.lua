@@ -15,6 +15,7 @@ local rem=RS:WaitForChild('Remotes')
 local GetState=rem:WaitForChild('GetState'); local Action=rem:WaitForChild('Action'); local StateChanged=rem:WaitForChild('StateChanged')
 local Notify=rem:WaitForChild('Notify'); local Attack=rem:WaitForChild('Attack'); local OpenGarage=rem:WaitForChild('OpenGarage'); local OpenStation=rem:WaitForChild('OpenStation')
 local SetPaused=rem:WaitForChild('SetPaused',8) -- nil only if an old server script is still installed
+local DriveBike=rem:WaitForChild('DriveBike',8)
 
 player.CameraMode=Enum.CameraMode.LockFirstPerson
 
