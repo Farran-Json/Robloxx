@@ -191,8 +191,12 @@ refresh=function()
   para('DEPOT STORAGE  ·  '..(#stored>0 and table.concat(stored,'   •   ') or 'Empty'),T.sub,54)
   if state.unlimitedSupplies then para('UNLIMITED SUPPLIES ENABLED  ·  crafting, upgrades and transport purchases do not consume depot stock.',T.good,34) end
  elseif selected=='Robots' then
-  heading('ROBOT UPGRADE CRADLE')
-  para('Your active robot is laid out on the service cradle. The upgrade machine installs stronger systems and armour.',nil,38)
+  if state.brainType=='Unassigned' then
+   heading('YOUR ROBOT IS NOT BUILT')
+   para('Your companion is deliberately waiting in the factory incubator without a head. Claim the free green starter head line outside your factory and choose a brain to bring Scrapling online.',T.good,72)
+  else
+   heading('ROBOT UPGRADE CRADLE')
+   para('Your active robot is laid out on the service cradle. The upgrade machine installs stronger systems and armour.',nil,38)
   local active=state.robots[state.activeRobot] or {level=1,power=8}; local training=state.training or {}
   para('CURRENT BUILD  ·  Mk '..tostring(active.level or 1)..'   •   Attack power '..tostring(active.power or 8),T.accent,26)
   para('TRAINING STATS  ·  Strength '..tostring(training.Strength or 0)..'   •   Stamina '..tostring(training.Stamina or 0)..'   •   Agility '..tostring(training.Agility or 0),T.sub,34)
@@ -201,6 +205,7 @@ refresh=function()
   local names={}; for n in pairs(state.robots or {}) do table.insert(names,n) end; table.sort(names)
   for _,name in ipairs(names) do local r=state.robots[name]
    card(name,'Power '..r.power..'   ·   Tier '..r.level,name==state.activeRobot and 'Equipped' or 'Equip',function() act('EquipRobot',name) end,T.accent,name==state.activeRobot)
+  end
   end
  elseif selected=='Crafting' then
   heading('CONVEYOR ASSEMBLY LINE')
@@ -449,7 +454,7 @@ UIS.InputBegan:Connect(function(input,processed)
 end)
 StateChanged.OnClientEvent:Connect(function(s) state=s; if tabButtons.Admin then tabButtons.Admin.Visible=state.isOwner==true end; if applySprint then applySprint() end; if menuOpen then refresh() end end)
 OpenGarage.OnClientEvent:Connect(function() selected='Vehicles'; show() end)
-OpenStation.OnClientEvent:Connect(function(tab) if tabButtons[tab] then selected=tab; show() end end)
+OpenStation.OnClientEvent:Connect(function(tab) if tab=='HeadLine' then selected='HeadLine'; show() elseif tabButtons[tab] then selected=tab; show() end end)
 Notify.OnClientEvent:Connect(toastMsg)
 
 ------------------------------------------------------------------------------------------
