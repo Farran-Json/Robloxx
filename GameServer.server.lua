@@ -1416,8 +1416,13 @@ local function makeCompanion(plr)
  local model=Instance.new('Model'); model.Name='Companion_'..plr.UserId; model.Parent=companionFolder
  local rig,core=buildRobot(model,styleName,false); model.PrimaryPart=core
  local s=rig.s; local cur=V3(9,Y0,8); local yaw=0; local phase=0; local atk=nil; local last=os.clock()
+ local travelDir=V3(0,0,-1)
  local ch0=plr.Character; local r0=ch0 and ch0:FindFirstChild('HumanoidRootPart')
- if r0 then cur=V3(r0.Position.X+10,r0.Position.Y-3,r0.Position.Z+10) end
+ if r0 then
+  cur=V3(r0.Position.X+10,r0.Position.Y-3,r0.Position.Z+10)
+  local look=r0.CFrame.LookVector; local flatLook=V3(look.X,0,look.Z)
+  if flatLook.Magnitude>.01 then travelDir=flatLook.Unit end
+ end
  rig:pose(CF(cur.X,cur.Y+FEET*s,cur.Z),{})
  task.spawn(function()
   while model.Parent and plr.Parent do
@@ -1428,17 +1433,22 @@ local function makeCompanion(plr)
     local movingPlayer=flat.Magnitude>1.6; local moving=false
     -- Follow travel direction only. Looking around cannot move the companion.
     if movingPlayer then
-     local travel=flat.Unit; local side=V3(-travel.Z,0,travel.X)
-     local target=root.Position-travel*12+side*2
+     -- Filter small direction changes from uneven character physics so the
+     -- companion does not zig-zag when the player strafes or changes speed.
+     travelDir=travelDir:Lerp(flat.Unit,math.clamp(dt*4,0,1))
+     if travelDir.Magnitude>.01 then travelDir=travelDir.Unit else travelDir=flat.Unit end
+     local side=V3(-travelDir.Z,0,travelDir.X)
+     local target=root.Position-travelDir*12+side*2
      target=V3(target.X,root.Position.Y-3,target.Z)
      local delta=V3(target.X-cur.X,0,target.Z-cur.Z); local dist=delta.Magnitude
      if dist>120 then cur=target
      elseif dist>1.35 then
-      local speed=math.clamp((dist-1)*2.1,0,15); local step=math.min(dist,speed*dt)
+      -- Keep pace with sprinting players while easing into the follow position.
+      local speed=math.clamp((dist-1)*2.4,0,30); local step=math.min(dist,speed*dt)
       cur=cur+delta.Unit*step; moving=step>.04
      end
      cur=V3(cur.X,cur.Y+(target.Y-cur.Y)*math.clamp(dt*4,0,1),cur.Z)
-     if moving then yaw=turnToward(yaw,math.atan2(-travel.X,-travel.Z),math.min(1,dt*5)) end
+     if moving then yaw=turnToward(yaw,math.atan2(-travelDir.X,-travelDir.Z),math.min(1,dt*4)) end
     end
     local foe=nil; local nearest=48
     for _,enemy in ipairs(enemyFolder:GetChildren()) do
