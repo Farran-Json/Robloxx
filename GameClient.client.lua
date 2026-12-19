@@ -15,6 +15,7 @@ local rem=RS:WaitForChild('Remotes')
 local GetState=rem:WaitForChild('GetState'); local Action=rem:WaitForChild('Action'); local StateChanged=rem:WaitForChild('StateChanged')
 local Notify=rem:WaitForChild('Notify'); local Attack=rem:WaitForChild('Attack'); local OpenGarage=rem:WaitForChild('OpenGarage'); local OpenStation=rem:WaitForChild('OpenStation')
 local SetPaused=rem:WaitForChild('SetPaused',8) -- nil only if an old server script is still installed
+local DriveBike=rem:WaitForChild('DriveBike',8)
 
 player.CameraMode=Enum.CameraMode.LockFirstPerson
 
@@ -25,8 +26,8 @@ local PI=math.pi
 -- THEME (shared by every piece of UI so it all feels like one game)
 ------------------------------------------------------------------------------------------
 local T={
- bg=RGB(16,20,24), panel=RGB(22,28,33), card=RGB(31,39,45), cardHover=RGB(38,48,55), line=RGB(58,76,86),
- text=RGB(226,236,240), sub=RGB(150,166,174), accent=RGB(64,200,230), accentDark=RGB(36,110,128), good=RGB(110,224,150), warn=RGB(240,190,70), bad=RGB(226,92,92),
+ bg=RGB(19,21,20), panel=RGB(29,32,29), card=RGB(42,45,40), cardHover=RGB(52,55,48), line=RGB(82,78,65),
+ text=RGB(226,224,211), sub=RGB(164,161,145), accent=RGB(177,148,91), accentDark=RGB(112,91,56), good=RGB(133,163,112), warn=RGB(194,151,77), bad=RGB(166,91,76),
 }
 local FONT,FONTB,FONTH=Enum.Font.Gotham,Enum.Font.GothamBold,Enum.Font.GothamBlack
 local itemColors={Scrap=RGB(150,152,146),Bolts=RGB(190,190,180),Copper=RGB(200,118,70),Rubber=RGB(70,70,74),Battery=RGB(90,190,100),Steel=RGB(150,168,180),Silicon=RGB(120,200,210),
@@ -34,6 +35,8 @@ local itemColors={Scrap=RGB(150,152,146),Bolts=RGB(190,190,180),Copper=RGB(200,1
 
 local state=nil; local selected='Overview'; local busy=false
 local setMenuOpen
+local setSprinting
+local applySprint
 
 local function make(class,props,parent)
  local o=Instance.new(class); for k,v in pairs(props or {}) do o[k]=v end; o.Parent=parent; return o
@@ -97,7 +100,8 @@ local body=make('ScrollingFrame',{Position=UDim2.fromOffset(210,84),Size=UDim2.n
 corner(body,10); make('UIPadding',{PaddingTop=UDim.new(0,14),PaddingBottom=UDim.new(0,14),PaddingLeft=UDim.new(0,14),PaddingRight=UDim.new(0,14)},body)
 make('UIListLayout',{Padding=UDim.new(0,10),SortOrder=Enum.SortOrder.LayoutOrder},body)
 
-local tabs={'Overview','Inventory','Robots','Crafting','Base','Vehicles','Refinery','Research','Biomes'}
+local tabs={'Overview','Expedition','Inventory','Robots','Crafting','Base','Training','League','Vehicles','Refinery','Research','Biomes','Admin'}
+local tabLabels={Overview='HOME',Expedition='EXPEDITION',Inventory='BACKPACK',Robots='ROBOT BAY',Crafting='BUILD LINE',Base='DEPOT',Training='GYM',League='FIGHT LEAGUE',Vehicles='GARAGE',Refinery='REFINERY',Research='RESEARCH',Biomes='REGIONS',Admin='ADMIN TOOLS'}
 local tabButtons={}
 local order=0
 local function nextOrder() order+=1; return order end
@@ -130,7 +134,7 @@ local function act(name,arg,after)
  local ok,res=pcall(function() return Action:InvokeServer(name,arg) end)
  busy=false
  toastMsg(ok and res and res.message or 'Could not contact the server')
- local okS,s=pcall(function() return GetState:InvokeServer() end); if okS and s then state=s end
+ local okS,s=pcall(function() return GetState:InvokeServer() end); if okS and s then state=s; if tabButtons.Admin then tabButtons.Admin.Visible=state.isOwner==true end end
  if after then after(ok and res) end
  refresh()
 end
@@ -146,46 +150,84 @@ refresh=function()
  if selected=='Overview' then
   heading('YOUR SCRAPYARD')
   para('Base level '..state.baseLevel..'   ·   '..state.xp..' XP   ·   Active robot: '..state.activeRobot,T.text,22)
-  para('Your home is the central city junkyard. Search buildings and wrecks, open doors, collect salvage and fight the samurai machines patrolling the outer regions.',nil,46)
-  card('Explore Earthlands','Beginner outskirts  ·  Ashigaru Scrappers  ·  scrap, bolts, copper, rubber, batteries','Travel',function() teleportTo(0,-690) end,RGB(112,190,96))
-  card('Explore Sandlands','Desert ruins  ·  Desert Ronin  ·  silicon, heat alloy, power cells','Travel',function() teleportTo(690,0) end,RGB(238,184,92))
-  card('Explore Snowlands','Frozen research  ·  Yuki Guardians  ·  titanium, cryo circuits, processors','Travel',function() teleportTo(0,690) end,RGB(130,214,240))
-  card('Explore Firelands','Endgame foundries  ·  Oni Shoguns  ·  plasma cores and rare processors','Travel',function() teleportTo(-690,0) end,RGB(255,120,70))
+  para('Your personal factory plot is a safe home. Build production lines, customise your companion and prepare for expeditions. The ScrapDome is the public fight landmark.',nil,46)
+  local plotPositions={{0,-520},{495,-160},{305,420},{-305,420},{-495,-160}}
+  local myPlot=plotPositions[tonumber(player:GetAttribute('FactoryPlot')) or 1] or plotPositions[1]
+  card('Return to your factory','Go back to your protected plot to unload, build machines and work on your companion.','FACTORY',function() teleportTo(myPlot[1],myPlot[2]) end,T.accent)
+  card('Start a salvage expedition','Deploy into the open world, recover materials and extract before you are destroyed.','DEPLOY',function() act('DeployExpedition',nil,function() setMenuOpen(false) end) end,RGB(210,148,76))
+  card('Visit the ScrapDome','The central community arena is the place for robot fight nights and PvP matches.','ARENA',function() teleportTo(0,8) end,T.accent)
+ elseif selected=='Expedition' then
+  heading('EXPEDITION OPERATIONS')
+  if state.inExpedition then
+   para('DEPLOYED • Your carried salvage is at risk. Search for components, avoid hostile machines and return before you are destroyed.',RGB(232,166,82),46)
+   para('CURRENT LOAD  ·  '..tostring(state.carriedUnits or 0)..' / '..tostring(state.carryCapacity or 10)..' units',T.accent,28)
+   card('Extract to your factory','Secure everything in your backpack and return to your personal warehouse.','EXTRACT',function() act('ExtractLoot') end,T.good)
+  else
+   para('Your factory is protected. The extraction world is not. Deploy, search the city and industrial sites, then extract before you are destroyed.',nil,54)
+   card('Deploy into Earth outskirts','Search abandoned farms, wrecks and low-risk industrial sites for Scrap, Bolts, Copper, Rubber and Batteries.','DEPLOY',function() act('DeployExpedition',nil,function() setMenuOpen(false) end) end,T.accent)
+  end
+  para('DEATH RULE  ·  If you are destroyed while deployed, all unextracted backpack materials are lost. Warehouse storage and your robot collection are safe.',T.sub,50)
  elseif selected=='Inventory' then
-  heading('SALVAGE INVENTORY')
+  heading('BACKPACK & SALVAGE')
+  para('Carrying '..tostring(state.carriedUnits or 0)..' / '..tostring(state.carryCapacity or 30)..' units • extract at the return point to secure your load.',T.accent,30)
+  card('Upgrade backpack','Mk '..tostring(state.packLevel or 1)..' • each upgrade adds 8 carrying spaces.','UPGRADE',function() act('UpgradePack') end,T.good,(state.packLevel or 1)>=5)
+  card('Unload load','Deposit your collected salvage and free your backpack.','UNLOAD',function() act('DepositLoad') end,T.accent,state.inExpedition==true)
   local grid=make('Frame',{BackgroundTransparency=1,Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,LayoutOrder=nextOrder(),ZIndex=4},body)
   make('UIGridLayout',{CellSize=UDim2.new(.333,-8,0,60),CellPadding=UDim2.fromOffset(8,8),SortOrder=Enum.SortOrder.Name},grid)
-  local keys={}; for k in pairs(state.materials or {}) do table.insert(keys,k) end; table.sort(keys)
+  local keys={}; for k,v in pairs(state.carriedMaterials or {}) do if v>0 then table.insert(keys,k) end end; table.sort(keys)
   for _,k in ipairs(keys) do
    local tile=make('Frame',{Name=k,BackgroundColor3=T.card,ZIndex=4},grid); corner(tile,9)
    make('Frame',{Position=UDim2.fromOffset(10,14),Size=UDim2.fromOffset(32,32),BackgroundColor3=itemColors[k] or T.sub,ZIndex=5},tile); corner(tile:FindFirstChildOfClass('Frame'),8)
    make('TextLabel',{BackgroundTransparency=1,Position=UDim2.fromOffset(52,9),Size=UDim2.new(1,-58,0,20),Text=k,TextColor3=T.sub,Font=FONT,TextSize=12,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=5},tile)
-   make('TextLabel',{BackgroundTransparency=1,Position=UDim2.fromOffset(52,28),Size=UDim2.new(1,-58,0,24),Text=state.unlimitedSupplies and '∞' or tostring(state.materials[k]),TextColor3=T.text,Font=FONTB,TextSize=18,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=5},tile)
+   make('TextLabel',{BackgroundTransparency=1,Position=UDim2.fromOffset(52,28),Size=UDim2.new(1,-58,0,24),Text=tostring((state.carriedMaterials or {})[k] or 0),TextColor3=T.text,Font=FONTB,TextSize=18,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=5},tile)
   end
-  if state.unlimitedSupplies then para('UNLIMITED SUPPLIES ENABLED  ·  crafting, upgrades and transport purchases do not consume resources.',T.good,34) end
+  local stored={}; for k,v in pairs(state.materials or {}) do if v>0 then table.insert(stored,k..' ×'..tostring(v)) end end; table.sort(stored)
+  para('DEPOT STORAGE  ·  '..(#stored>0 and table.concat(stored,'   •   ') or 'Empty'),T.sub,54)
+  if state.unlimitedSupplies then para('UNLIMITED SUPPLIES ENABLED  ·  crafting, upgrades and transport purchases do not consume depot stock.',T.good,34) end
  elseif selected=='Robots' then
-  heading('YOUR ROBOT BAY')
+  heading('ROBOT UPGRADE CRADLE')
+  para('Your active robot is laid out on the service cradle. The upgrade machine installs stronger systems and armour.',nil,38)
+  local active=state.robots[state.activeRobot] or {level=1,power=8}; local training=state.training or {}
+  para('CURRENT BUILD  ·  Mk '..tostring(active.level or 1)..'   •   Attack power '..tostring(active.power or 8),T.accent,26)
+  para('TRAINING STATS  ·  Strength '..tostring(training.Strength or 0)..'   •   Stamina '..tostring(training.Stamina or 0)..'   •   Agility '..tostring(training.Agility or 0),T.sub,34)
+  card('Upgrade '..tostring(state.activeRobot),'Increase power and Mk level. Cost scales with each upgrade.','UPGRADE',function() act('UpgradeRobot') end,T.good,((state.robots[state.activeRobot] or {}).level or 1)>=5)
+  heading('YOUR ROBOT COLLECTION')
   local names={}; for n in pairs(state.robots or {}) do table.insert(names,n) end; table.sort(names)
   for _,name in ipairs(names) do local r=state.robots[name]
    card(name,'Power '..r.power..'   ·   Tier '..r.level,name==state.activeRobot and 'Equipped' or 'Equip',function() act('EquipRobot',name) end,T.accent,name==state.activeRobot)
   end
  elseif selected=='Crafting' then
-  heading('ASSEMBLY RECIPES')
+  heading('CONVEYOR ASSEMBLY LINE')
+  para('Choose a robot blueprint. The depot must contain its parts; the conveyor consumes them and assembles the robot before it joins your collection.',nil,48)
+  if state.assemblyBusy then para('LINE ACTIVE  ·  '..state.assemblyBusy..' is being built.',T.good,26) end
   local names={}; for n in pairs(state.recipes or {}) do table.insert(names,n) end; table.sort(names,function(a,b) return state.recipes[a].power<state.recipes[b].power end)
   for _,name in ipairs(names) do local r=state.recipes[name]
    local samurai=(name=='Ronin Samurai' or name=='Shogun Sentinel')
-   card(name,r.desc..'  ·  Base level '..r.level..'\n'..fmtCost(r.cost),'Build',function() act('CraftRobot',name) end,samurai and RGB(226,84,92) or T.accent)
+   card(name,r.desc..'  ·  Base level '..r.level..'\nParts: '..fmtCost(r.cost),state.assemblyBusy==name and 'BUILDING' or 'ASSEMBLE',function() act('CraftRobot',name) end,samurai and RGB(226,84,92) or T.accent)
   end
  elseif selected=='Base' then
-  heading('JUNKYARD EXPANSION')
-  para('Upgrade the physical yard from a shack into a full robot warehouse. Every upgrade adds visible structures to the central yard.',nil,44)
-  local nextLevel=state.baseLevel+1; local cost=state.baseCosts and state.baseCosts[nextLevel]
+  heading('YOUR PERSONAL FACTORY')
+  para('This is your protected home plot. Every player receives the same flat footprint, six marked production bays, a material warehouse and a robot service cradle. Expand it with real structures and faster production.',nil,54)
+  local baseLevel=math.max(1,tonumber(state.baseLevel) or 1); local nextLevel=baseLevel+1; local cost=state.baseCosts and state.baseCosts[nextLevel]
   if cost then card('Upgrade to level '..nextLevel,'Required: '..fmtCost(cost),'Upgrade',function() act('UpgradeBase') end,T.good) else para('MAXIMUM LEVEL REACHED  ·  ROBOT WAREHOUSE',T.good,30) end
-  local stages={'Scrapyard shack','Covered workshop bays','Gantry crane and chimneys','Robot assembly line','Robot warehouse gate and floodlights'}
-  for i,s in ipairs(stages) do para((i<=state.baseLevel and '✓  ' or '○  ')..'Level '..i..'  —  '..s,(i<=state.baseLevel) and T.text or T.sub,24) end
+  heading('BUILD YOUR FACTORY • TYCOON')
+  para('Buy machines with scavenged materials. Purchased machines appear on your personal plot. Load the listed inputs, watch the conveyor and robotic arms work, then collect the output in warehouse storage.',T.sub,54)
+  para('RECOMMENDED BUILD ORDER  ·  Extractor → Refinery → Parts Press → Assembly Line → Upgrade Cradle → Research Lab. Search the listed locations and bring materials back before purchasing each station.',T.accent,54)
+  local machineOrder={'Extractor','Refinery','PartsDropper','AssemblyLine','UpgradeCradle','ResearchLab'}
+  for _,machine in ipairs(machineOrder) do
+   local def=(state.factoryMachineDefs or {})[machine]; local owned=(state.factoryMachines or {})[machine]==true; local running=(state.factoryRunning or {})[machine]==true
+   if def then
+    local canRun=(machine=='Extractor' or machine=='PartsDropper' or machine=='Refinery')
+    local stock=state.materials or {}; local missing={}; for material,amount in pairs(def.cost or {}) do local have=tonumber(stock[material]) or 0; if have<amount then table.insert(missing,material..' '..tostring(have)..'/'..tostring(amount)) end end; table.sort(missing)
+     local desc=def.desc..'\nSEARCH: '..tostring(def.search or 'Explore the world')..'\nINPUT: '..tostring(def.input or 'See recipe')..'\nOUTPUT: '..tostring(def.output or 'See blueprint')..(owned and (running and '\nPRODUCTION RUNNING • conveyor active.' or '\nINSTALLED • personal plot.') or ('\nBUILD COST: '..fmtCost(def.cost)..(#missing>0 and '\nSTILL NEED: '..table.concat(missing,', ') or '\nREADY TO PURCHASE')))
+    card(def.title,desc,owned and (canRun and (running and 'RUNNING' or 'START CYCLE') or 'OWNED') or 'BUY MACHINE',function() if owned then if canRun then act('StartFactoryMachine',machine) end else act('BuyFactoryMachine',machine) end end,owned and T.good or T.accent,owned and (not canRun or running))
+   end
+  end
+  local stages={'Starter workshop shell','Roof canopy and factory lighting','Overhead gantry crane','Expanded parts storage racks','Second automated conveyor lane'}
+  for i,stage in ipairs(stages) do para((i<=baseLevel and '✓  ' or '○  ')..'LEVEL '..i..'  —  '..stage,(i<=baseLevel) and T.text or T.sub,24) end
  elseif selected=='Vehicles' then
   heading('SCRAPYARD GARAGE')
-  para('Start with a pushbike to cross the city and outer regions quicker. Reach Industrial yard level to unlock the motorbike.',nil,44)
+  para('Start with a pushbike to cross the city and outer regions quicker. Reach Industrial yard level to unlock the motorbike. While seated: W/S accelerate or reverse, A/D steer. Pushbike adds 40 storage; motorbike adds 100.',nil,56)
   para('Owned transport: '..tostring(state.transport or 'On foot'),T.text,24)
   if (state.transport or 'None')~='None' then
    card('Your '..state.transport,'Your bike is ready. Spawn it beside your character, walk up and press E to ride.','Spawn Bike',function() act('SpawnBike',nil,function() setMenuOpen(false) end) end)
@@ -202,11 +244,57 @@ refresh=function()
   heading('RESEARCH & DEVELOPMENT')
   para('Spend processors and copper to develop new manufacturing knowledge and earn research XP.',nil,30)
   card('Research robot systems','Cost: 3 Processors + 10 Copper','Research',function() act('Research') end,RGB(170,130,236))
+ elseif selected=='Training' then
+  heading('ROBOT TRAINING GYM')
+  para('Choose an exercise. Your companion will keep training automatically until you press STOP. Training improvements are saved with your robot.',nil,46)
+  local tr=state.training or {Strength=0,Stamina=0,Agility=0}
+  para('STRENGTH  '..tostring(tr.Strength or 0)..' / 100     STAMINA  '..tostring(tr.Stamina or 0)..' / 100     AGILITY  '..tostring(tr.Agility or 0)..' / 100',T.accent,30)
+  local active=state.trainingMode
+  local function trainButton(title,mode,desc,color)
+   card(title,desc,active==mode and 'STOP' or 'START',function() act(active==mode and 'StopTraining' or 'StartTraining',active==mode and nil or mode) end,color)
+  end
+  trainButton('Punch bag','Punch bag','Continuous punching practice • builds strength and damage.',RGB(210,82,82))
+  trainButton('Weight training','Weight training','Automatic lifting reps • builds strength and stamina.',RGB(120,160,210))
+  trainButton('Agility treadmill','Agility treadmill','Continuous footwork drills • builds agility and stamina.',RGB(90,190,150))
+  if active then para('CURRENTLY TRAINING: '..string.upper(active)..'  ·  press STOP to finish.',T.good,28) else para('GYM IDLE  ·  select an exercise to begin.',T.sub,24) end
+ elseif selected=='League' then
+  heading('ROBOT FIGHT LEAGUE')
+  local rank=math.clamp(tonumber(state.leagueRank) or 1,1,5)
+  local names={'Rookie Scrapper','Desert Challenger','Cryo Enforcer','Inferno Champion','Grand Shogun'}
+  para('Wins: '..tostring(state.leagueWins or 0)..'    Current rank: '..rank..' / 5',T.accent,28)
+  para('Challenge the next AI opponent, defeat it in combat, and earn promotion. Opponents become tougher as you climb.',nil,42)
+  for i,name in ipairs(names) do
+   local status=i<rank and 'DEFEATED' or (i==rank and 'NEXT CHALLENGE' or 'LOCKED')
+   card('RANK '..i..'  ·  '..name,status,i==rank and 'CHALLENGE' or nil,i==rank and function() act('ChallengeLeague') end,nil,i>rank)
+  end
+  if rank>=5 then para('TOP RANK REACHED  ·  GRAND SHOGUN',T.good,28) end
  elseif selected=='Biomes' then
   heading('REGIONAL THREAT & RESOURCES')
   local regions={{'Earthlands','Easy  ·  Level 1  ·  Ashigaru Scrappers','Scrap, bolts, copper, rubber, batteries',RGB(112,190,96)},{'Sandlands','Moderate  ·  Level 2  ·  Desert Ronin','Silicon, heat alloy, power cells',RGB(238,184,92)},
    {'Snowlands','Hard  ·  Level 3  ·  Yuki Guardians','Titanium, cryo circuits, processors',RGB(130,214,240)},{'Firelands','Extreme  ·  Level 4  ·  Oni Shoguns','Plasma cores, rare processors, heat alloy',RGB(255,120,70)}}
   for _,v in ipairs(regions) do card(v[1],v[2]..'\n'..v[3],nil,nil,v[4]) end
+ elseif selected=='Admin' then
+  heading('OWNER / ADMIN TOOLS')
+  if state.isOwner then
+   para('Testing controls are private to the experience owner and affect only your character. They reset when you leave.',T.sub,42)
+   card('TITAN SAMURAI • OWNER ONLY',state.titanActive and 'Your avatar-based Titan is deployed at double scale with god-tier combat power.' or 'Deploy a double-scale samurai mech built from your Roblox avatar. Owner-only.',state.titanActive and 'RECALL TITAN' or 'SUMMON TITAN',function() act('AdminTitan',not state.titanActive) end,RGB(224,174,70))
+   card('Unlimited resources',state.unlimitedSupplies and 'ENABLED • crafting, robot builds, upgrades, vehicles and refinery input are free.' or 'DISABLED • normal material costs apply.',state.unlimitedSupplies and 'TURN OFF' or 'TURN ON',function() act('SetTestResources',not state.unlimitedSupplies) end,state.unlimitedSupplies and T.good or T.accent)
+   para('MOVEMENT & COMBAT',T.text,28)
+   card('Movement speed','Current: '..tostring(state.adminSpeed or 1)..'× normal speed.','1.5×',function() act('AdminSetSpeed',1.5) end,T.accent)
+   card('Fast movement','Set walking speed to 2.5× normal.','2.5×',function() act('AdminSetSpeed',2.5) end,T.accent)
+   card('Extreme movement','Set walking speed to 4× normal.','4×',function() act('AdminSetSpeed',4) end,T.warn)
+   card('Normal movement','Restore standard walking speed.','RESET SPEED',function() act('AdminSetSpeed',1) end,T.sub)
+   card('Combat strength','Current: '..tostring(state.adminStrength or 1)..'× player punch damage.','2×',function() act('AdminSetStrength',2) end,T.accent)
+   card('Heavy punches','Set player punch damage to 4×.','4×',function() act('AdminSetStrength',4) end,T.warn)
+   card('One-hit testing','Set player punch damage to 8×.','8×',function() act('AdminSetStrength',8) end,T.warn)
+   card('Normal strength','Restore normal punch damage.','RESET',function() act('AdminSetStrength',1) end,T.sub)
+   card('Flight',state.adminFly and 'ENABLED • WASD steer, Space rises and Left Ctrl descends.' or 'Disabled • fly freely around the map.','FLY ON / OFF',function() act('AdminSetFly',not state.adminFly) end,state.adminFly and T.good or T.accent)
+   card('Invisibility',state.adminInvisible and 'ENABLED • your character is hidden from other players.' or 'Disabled • toggle to hide or reveal your character.','HIDE / SHOW',function() act('AdminSetInvisible',not state.adminInvisible) end,state.adminInvisible and T.good or T.accent)
+   card('Reset all admin powers','Return resources, movement, strength, flight and visibility to normal.','RESET ALL',function() act('AdminReset') end,T.sub)
+   para('Admin powers do not change other players or permanently change your saved character.',T.sub,38)
+  else
+   para('Admin tools are restricted to the experience owner.',T.sub,30)
+  end
  end
 end
 
@@ -219,9 +307,10 @@ local function selectTab(name)
  refresh()
 end
 for i,t in ipairs(tabs) do
- local b=make('TextButton',{Name=t,LayoutOrder=i,Size=UDim2.new(1,0,0,38),BackgroundColor3=T.card,Text='   '..string.upper(t),TextColor3=T.sub,Font=FONTB,TextSize=12,TextXAlignment=Enum.TextXAlignment.Left,AutoButtonColor=false,ZIndex=4},nav)
+ local b=make('TextButton',{Name=t,LayoutOrder=i,Size=UDim2.new(1,0,0,38),BackgroundColor3=T.card,Text='   '..(tabLabels[t] or string.upper(t)),TextColor3=T.sub,Font=FONTB,TextSize=12,TextXAlignment=Enum.TextXAlignment.Left,AutoButtonColor=false,ZIndex=4},nav)
  corner(b,8); make('Frame',{Name='Bar',Size=UDim2.new(0,4,1,-12),Position=UDim2.fromOffset(0,6),BackgroundColor3=T.accent,BorderSizePixel=0,Visible=false,ZIndex=5},b)
  tabButtons[t]=b
+ if t=='Admin' then b.Visible=(state~=nil and state.isOwner==true) end
  b.MouseEnter:Connect(function() if selected~=t then tween(b,.1,{BackgroundColor3=T.cardHover}) end end)
  b.MouseLeave:Connect(function() if selected~=t then tween(b,.12,{BackgroundColor3=T.card}) end end)
  b.MouseButton1Click:Connect(function() selectTab(t) end)
@@ -239,9 +328,12 @@ end
 local paused=false
 local saved={}
 local function getControls()
- local ok,result=pcall(function()
-  return require(player:WaitForChild('PlayerScripts'):WaitForChild('PlayerModule')):GetControls()
- end)
+ -- Never WaitForChild here: enterPause runs before the menu is shown, so an
+ -- unbounded wait can make the B key appear to do nothing on slower clients.
+ local scripts=player:FindFirstChild('PlayerScripts')
+ local module=scripts and scripts:FindFirstChild('PlayerModule')
+ if not module then return nil end
+ local ok,result=pcall(function() return require(module):GetControls() end)
  return ok and result or nil
 end
 local function sinkInput()
@@ -257,6 +349,8 @@ local function enterPause()
   saved.camType=cam.CameraType; saved.camSubject=cam.CameraSubject; saved.camCF=cam.CFrame; saved.camFocus=cam.Focus
   cam.CameraType=Enum.CameraType.Scriptable; cam.CFrame=saved.camCF
  end
+ -- Explicitly release the mouse for menu buttons; the camera stays frozen.
+ pcall(function() UIS.MouseBehavior=Enum.MouseBehavior.Default; UIS.MouseIconEnabled=true end)
  saved.controls=getControls(); if saved.controls then pcall(function() saved.controls:Disable() end) end
  pcall(sinkInput)
  saved.prompts=PromptService.Enabled; PromptService.Enabled=false
@@ -292,6 +386,7 @@ local menuOpen=false
 setMenuOpen=function(open)
  if open==menuOpen then return end
  menuOpen=open
+ if open then setSprinting(false) end
  if open then
   enterPause()
   panel.Visible=true; modalBlocker.Visible=true; openButton.Visible=false; hud.Visible=false
@@ -304,9 +399,35 @@ end
 local function show()
  setMenuOpen(true)
  if not state then local ok,res=pcall(function() return GetState:InvokeServer() end); if ok then state=res end end
+ if tabButtons.Admin then tabButtons.Admin.Visible=(state~=nil and state.isOwner==true) end
  selectTab(selected)
 end
 local function toggle() if menuOpen then setMenuOpen(false) else show() end end
+local driveThrottle,driveSteer=0,0
+local function drivingSeat() local ch=player.Character; local hum=ch and ch:FindFirstChildOfClass('Humanoid'); local seat=hum and hum.SeatPart; return seat and seat.Name=='DriveSeat' end
+local function sendDrive() if DriveBike then DriveBike:FireServer(driveThrottle,driveSteer) end end
+task.spawn(function()
+ while true do
+  task.wait(.08)
+  if drivingSeat() and not menuOpen then
+   driveThrottle=(UIS:IsKeyDown(Enum.KeyCode.W) or UIS:IsKeyDown(Enum.KeyCode.Up)) and 1 or ((UIS:IsKeyDown(Enum.KeyCode.S) or UIS:IsKeyDown(Enum.KeyCode.Down)) and -1 or 0)
+   driveSteer=(UIS:IsKeyDown(Enum.KeyCode.A) or UIS:IsKeyDown(Enum.KeyCode.Left)) and -1 or ((UIS:IsKeyDown(Enum.KeyCode.D) or UIS:IsKeyDown(Enum.KeyCode.Right)) and 1 or 0)
+   sendDrive()
+  elseif driveThrottle~=0 or driveSteer~=0 then driveThrottle=0; driveSteer=0; sendDrive() end
+ end
+end)
+UIS.InputBegan:Connect(function(input,processed)
+ if menuOpen or not drivingSeat() then return end
+ local k=input.KeyCode
+ if k==Enum.KeyCode.W or k==Enum.KeyCode.Up then driveThrottle=1 elseif k==Enum.KeyCode.S or k==Enum.KeyCode.Down then driveThrottle=-1 elseif k==Enum.KeyCode.A or k==Enum.KeyCode.Left then driveSteer=-1 elseif k==Enum.KeyCode.D or k==Enum.KeyCode.Right then driveSteer=1 else return end
+ sendDrive()
+end)
+UIS.InputEnded:Connect(function(input)
+ local k=input.KeyCode; local changed=false
+ if k==Enum.KeyCode.W or k==Enum.KeyCode.Up or k==Enum.KeyCode.S or k==Enum.KeyCode.Down then driveThrottle=0; changed=true end
+ if k==Enum.KeyCode.A or k==Enum.KeyCode.Left or k==Enum.KeyCode.D or k==Enum.KeyCode.Right then driveSteer=0; changed=true end
+ if changed then sendDrive() end
+end)
 openButton.MouseButton1Click:Connect(toggle); closeBtn.MouseButton1Click:Connect(function() setMenuOpen(false) end)
 if SetPaused then SetPaused.OnClientEvent:Connect(function(on) if on==false and menuOpen then setMenuOpen(false) end end) end
 player.CharacterAdded:Connect(function() if menuOpen then setMenuOpen(false) end end)
@@ -316,7 +437,7 @@ UIS.InputBegan:Connect(function(input,processed)
  if processed then return end
  if input.KeyCode==Enum.KeyCode.B then toggle() end
 end)
-StateChanged.OnClientEvent:Connect(function(s) state=s; if menuOpen then refresh() end end)
+StateChanged.OnClientEvent:Connect(function(s) state=s; if tabButtons.Admin then tabButtons.Admin.Visible=state.isOwner==true end; if applySprint then applySprint() end; if menuOpen then refresh() end end)
 OpenGarage.OnClientEvent:Connect(function() selected='Vehicles'; show() end)
 OpenStation.OnClientEvent:Connect(function(tab) if tabButtons[tab] then selected=tab; show() end end)
 Notify.OnClientEvent:Connect(toastMsg)
@@ -414,6 +535,67 @@ end
 buildArms()
 
 local actionUntil=0; local actionKind='idle'; local actionLen=.32; local combo=0; local nextHand=1
+-- Sprint: hold Shift on PC or hold the on-screen button on touch devices.
+local sprinting=false
+local WALK_SPEED=16
+local SPRINT_SPEED=25
+local sprintButton=make('TextButton',{Name='SprintButton',AnchorPoint=Vector2.new(1,1),Position=UDim2.new(1,-28,1,-118),Size=UDim2.fromOffset(124,54),BackgroundColor3=T.accentDark,Text='SPRINT',TextColor3=T.text,Font=FONTB,TextSize=15,AutoButtonColor=false,Visible=UIS.TouchEnabled},hud)
+corner(sprintButton,12); stroke(sprintButton,T.accent,1.5,.15)
+applySprint=function()
+ local ch=player.Character; local hum=ch and ch:FindFirstChildOfClass('Humanoid')
+ local base=WALK_SPEED*(state and tonumber(state.adminSpeed) or 1)
+ if hum then hum.WalkSpeed=sprinting and base*(SPRINT_SPEED/WALK_SPEED) or base end
+ sprintButton.Text=sprinting and 'SPRINTING' or 'SPRINT'
+ sprintButton.BackgroundColor3=sprinting and T.good or T.accentDark
+end
+setSprinting=function(on) sprinting=(on==true) and not menuOpen; applySprint() end
+player.CharacterAdded:Connect(function(ch)
+ sprinting=false; local hum=ch:WaitForChild('Humanoid',8)
+ if hum then hum.WalkSpeed=WALK_SPEED end
+ task.defer(applySprint)
+end)
+UIS.InputBegan:Connect(function(input,processed)
+ if (input.KeyCode==Enum.KeyCode.LeftShift or input.KeyCode==Enum.KeyCode.RightShift) and not processed and not menuOpen then setSprinting(true) end
+end)
+UIS.InputEnded:Connect(function(input)
+ if input.KeyCode==Enum.KeyCode.LeftShift or input.KeyCode==Enum.KeyCode.RightShift then setSprinting(false) end
+end)
+sprintButton.MouseButton1Down:Connect(function() if not menuOpen then setSprinting(true) end end)
+sprintButton.MouseButton1Up:Connect(function() setSprinting(false) end)
+sprintButton.MouseLeave:Connect(function() if UIS.TouchEnabled then setSprinting(false) end end)
+
+-- Owner flight controller: WASD steers, Space rises, Left Ctrl descends.
+local flightVelocity,flightGyro,flightRoot,flightHumanoid
+local function stopFlight()
+ if flightVelocity then flightVelocity:Destroy(); flightVelocity=nil end
+ if flightGyro then flightGyro:Destroy(); flightGyro=nil end
+ if flightHumanoid and flightHumanoid.Parent then flightHumanoid.AutoRotate=true end
+ flightRoot=nil; flightHumanoid=nil
+end
+local function updateFlight()
+ local enabled=state and state.isOwner and state.adminFly and not menuOpen
+ local ch=player.Character; local root=ch and ch:FindFirstChild('HumanoidRootPart'); local hum=ch and ch:FindFirstChildOfClass('Humanoid')
+ if not enabled or not root or not hum then stopFlight(); return end
+ if flightRoot~=root then
+  stopFlight(); flightRoot=root; flightHumanoid=hum
+  flightVelocity=Instance.new('BodyVelocity'); flightVelocity.Name='RSAdminFlightVelocity'; flightVelocity.MaxForce=V3(1e6,1e6,1e6); flightVelocity.P=25000; flightVelocity.Velocity=V3(0,0,0); flightVelocity.Parent=root
+  flightGyro=Instance.new('BodyGyro'); flightGyro.Name='RSAdminFlightGyro'; flightGyro.MaxTorque=V3(1e6,1e6,1e6); flightGyro.P=18000; flightGyro.D=900; flightGyro.Parent=root
+  hum.AutoRotate=false
+ end
+ local cam=workspace.CurrentCamera; if not cam then return end
+ local direction=V3(0,0,0)
+ if UIS:IsKeyDown(Enum.KeyCode.W) then direction+=cam.CFrame.LookVector end
+ if UIS:IsKeyDown(Enum.KeyCode.S) then direction-=cam.CFrame.LookVector end
+ if UIS:IsKeyDown(Enum.KeyCode.D) then direction+=cam.CFrame.RightVector end
+ if UIS:IsKeyDown(Enum.KeyCode.A) then direction-=cam.CFrame.RightVector end
+ if UIS:IsKeyDown(Enum.KeyCode.Space) then direction+=V3(0,1,0) end
+ if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then direction-=V3(0,1,0) end
+ if direction.Magnitude>0 then direction=direction.Unit end
+ flightVelocity.Velocity=direction*65; flightGyro.CFrame=cam.CFrame
+end
+RunService:BindToRenderStep('RSAdminFlight',Enum.RenderPriority.Character.Value+1,updateFlight)
+player.CharacterAdded:Connect(function() stopFlight() end)
+
 local function animate(kind) actionKind=kind; actionLen=(kind=='grab') and .5 or .34; actionUntil=os.clock()+actionLen end
 PromptService.PromptTriggered:Connect(function(prompt) if prompt.ActionText=='Collect' or prompt.ActionText=='Recover' or prompt.ActionText=='Search' then animate('grab') end end)
 UIS.InputBegan:Connect(function(input,processed)
@@ -485,7 +667,7 @@ selectTab('Overview')
 task.spawn(function()
  for i=1,15 do
   local ok,res=pcall(function() return GetState:InvokeServer() end)
-  if ok and res then state=res; updateHud(); if menuOpen then refresh() end; break end
+  if ok and res then state=res; if tabButtons.Admin then tabButtons.Admin.Visible=state.isOwner==true end; updateHud(); if menuOpen then refresh() end; break end
   task.wait(1)
  end
 end)
