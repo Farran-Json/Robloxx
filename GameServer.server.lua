@@ -1033,7 +1033,7 @@ do
  local neon=deco(garage,'GarageNeon',V3(22.6,.25,.9),CF(gx,Y0+12.8,gz+11.9),PAL.hazard,MAT.Neon); glow(neon,PAL.hazard,.8,28)
  for _,x in ipairs({-12,12}) do part(garage,'ToolChest',V3(4,3.4,2),CF(gx+x,Y0+1.7,gz-9.4),RGB(168,56,44),MAT.Metal) end
  part(garage,'PartsShelf',V3(10,7,1.2),CF(gx,Y0+3.5,gz-10.2),PAL.darkSteel,MAT.Metal)
- local ll=deco(garage,'GarageLamp',V3(8,.3,1.6),CF(0,Y0+14.6-3.2,gz),RGB(255,236,200),MAT.Neon); glow(ll,RGB(255,232,196),.9,34)
+ local ll=deco(garage,'GarageLamp',V3(8,.3,1.6),CF(gx,Y0+14.6-3.2,gz),RGB(255,236,200),MAT.Neon); glow(ll,RGB(255,232,196),.9,34)
  local bikePrompt=Instance.new('ProximityPrompt'); bikePrompt.ActionText='Browse transport'; bikePrompt.ObjectText='Scrapyard Garage'; bikePrompt.MaxActivationDistance=16; bikePrompt.RequiresLineOfSight=false; bikePrompt.Parent=sign
  bikePrompt.Triggered:Connect(function(plr) OpenGarage:FireClient(plr) end)
 end
@@ -1601,7 +1601,7 @@ local function makeCompanion(plr)
    if root and not plr:GetAttribute('MenuPaused') then
     local velocity=root.AssemblyLinearVelocity; local flat=V3(velocity.X,0,velocity.Z)
     local trainingMode=d and d.trainingMode
-    if trainingMode then local p=({['Punch bag']=V3(-79,Y0,-42),['Weight training']=V3(-70,Y0,-41),['Agility treadmill']=V3(-50,Y0,-46)})[trainingMode] or V3(0,Y0,-57); cur=V3(p.X,groundY(p.X,p.Z),p.Z); yaw=(trainingMode=='Punch bag' or trainingMode=='Weight training') and -PI/2 or PI end
+    if trainingMode then local p=({['Punch bag']=V3(-79,Y0,-42),['Weight training']=V3(-70,Y0,-41),['Agility treadmill']=V3(-58,Y0,-46)})[trainingMode] or V3(0,Y0,-57); cur=V3(p.X,groundY(p.X,p.Z),p.Z); yaw=-PI/2 end
     local movingPlayer=flat.Magnitude>1.6 and not trainingMode; local moving=false
     -- Follow travel direction only. Looking around cannot move the companion.
     if movingPlayer then
@@ -1760,8 +1760,10 @@ local function spawnBike(plr,kind)
     local nextSpeed=forwardSpeed+(targetSpeed-forwardSpeed)*speedAlpha
     yaw-=steer*turnRate*math.clamp(math.abs(forwardSpeed)/speed,.18,1)*dt
     upright.CFrame=ANG(0,yaw,0)
-    local target=root.CFrame.LookVector*nextSpeed
-    root.AssemblyLinearVelocity=V3(target.X,current.Y,target.Z)
+    local forward=V3(-math.sin(yaw),0,-math.cos(yaw))
+    local nextPos=root.Position+forward*(nextSpeed*dt)
+    root.CFrame=CF(nextPos.X,root.Position.Y,nextPos.Z)*ANG(0,yaw,0)
+    root.AssemblyLinearVelocity=V3(forward.X*nextSpeed,current.Y,forward.Z*nextSpeed)
    else
     local flat=V3(current.X,0,current.Z)
     local slowed=flat*math.exp(-4.5*dt)
