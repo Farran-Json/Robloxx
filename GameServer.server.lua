@@ -1989,19 +1989,51 @@ local recipes={
  ['Shogun Sentinel']={cost={Titanium=65,Steel=80,['Rare Processor']=12,['Power Cell']=20},level=1,power=68,desc='Elite shogun armour with banner, ornate crest and twin katana'},
 }
 local baseCosts={[2]={Scrap=80,Steel=25,Bolts=35},[3]={Steel=90,Copper=60,Processor=12},[4]={Titanium=100,['Power Cell']=60,['Cryo Circuit']=30},[5]={['Plasma Core']=50,['Rare Processor']=35,Titanium=150}}
-local factoryMachineDefs={Extractor={title='Scrap Extractor',desc='Consumes a battery and scrap charge to recover raw scrap and copper.',cost={Scrap=40,Bolts=20}},PartsDropper={title='Parts Dropper',desc='A powered parts press that drops bolts and steel from loaded stock.',cost={Scrap=60,Steel=25}},AssemblyLine={title='Robot Assembly Line',desc='Required to assemble new robots from their blueprints.',cost={Steel=70,Processor=4}},UpgradeCradle={title='Robot Upgrade Cradle',desc='Required before installing robot level upgrades.',cost={Steel=45,Copper=25,Processor=3}},Refinery={title='Scrap Refinery',desc='Turns ten scrap into steel, bolts and copper.',cost={Scrap=50,Copper=20,Battery=5}},ResearchLab={title='Research Lab',desc='Required to research new technology and unlock future robot systems.',cost={Steel=80,Processor=8,Silicon=20}}}
+local factoryMachineDefs={
+ Extractor={title='Scrap Extractor',desc='Breaks recovered scrap into reusable raw materials.',search='Earth outskirts, roadside wrecks and abandoned farms',cost={Scrap=40,Bolts=20},output='8 Scrap + 2 Copper',input='1 Battery + 3 Scrap'},
+ PartsDropper={title='Parts Press',desc='Presses prepared metal stock into fasteners and structural pieces.',search='Industrial wrecks and workshop containers',cost={Scrap=60,Steel=25},output='8 Bolts + 2 Steel',input='4 Steel + 2 Copper'},
+ AssemblyLine={title='Robot Assembly Line',desc='Builds a complete robot from a blueprint and component stock.',search='Build after your refinery and parts press are running',cost={Steel=70,Processor=4},output='Completed robot blueprint',input='Blueprint-specific materials'},
+ UpgradeCradle={title='Robot Upgrade Cradle',desc='Holds your companion while you install stronger systems.',search='Produce Steel and Processors first',cost={Steel=45,Copper=25,Processor=3},output='Robot level upgrades',input='Steel + Copper + Processors'},
+ Refinery={title='Scrap Refinery',desc='Smelts recovered scrap into steel, bolts and copper.',search='Earth outskirts and industrial scrap piles',cost={Scrap=50,Copper=20,Battery=5},output='5 Steel + 5 Bolts + 3 Copper',input='10 Scrap'},
+ ResearchLab={title='Research Lab',desc='Unlocks advanced production recipes and future factory tiers.',search='Electronics caches, offices and research facilities',cost={Steel=80,Processor=8,Silicon=20},output='Research XP and future blueprints',input='3 Processors + 10 Copper'}
+}
 local function spawnFactoryMachine(plr,name)
  local slot=plr:GetAttribute('FactoryPlot'); local plot=slot and plotModels[slot]; if not plot then return end
  local old=plot:FindFirstChild('Machine_'..name); if old then old:Destroy() end
  local positions={Extractor={1,1},PartsDropper={2,1},AssemblyLine={3,1},UpgradeCradle={1,2},Refinery={2,2},ResearchLab={3,2}}; local pos=positions[name] or {1,1}; local def=plotDefs[slot]
  local x=def.x-32+(pos[1]-1)*32; local z=def.z+(pos[2]==1 and -23 or 23)
  local model=Instance.new('Model'); model.Name='Machine_'..name; model.Parent=plot; local col=(name=='ResearchLab') and PAL.cyan or ((name=='AssemblyLine') and PAL.gold or PAL.steel)
- part(model,'MachineBase',V3(18,2,16),CF(x,Y0+1.1,z),PAL.darkSteel,MAT.Metal); part(model,'MachineBody',V3(12,9,10),CF(x,Y0+6.5,z),col,MAT.Metal); part(model,'MachineCore',V3(6,5,1),CF(x,Y0+6.5,z-5.6),PAL.ink,MAT.Metal)
- local g=deco(model,'MachineStatus',V3(5,.35,.3),CF(x,Y0+8,z-6.2),col,MAT.Neon); glow(g,col,1,20)
- local sign=part(model,'MachineLabel',V3(18,2,.3),CF(x,Y0+11.5,z-5.4),PAL.ink,MAT.Metal); label(sign,Enum.NormalId.Back,string.upper(name),col,Enum.Font.GothamBlack)
- local prompt=Instance.new('ProximityPrompt'); prompt.ActionText='Manage machine'; prompt.ObjectText=factoryMachineDefs[name].title; prompt.MaxActivationDistance=12; prompt.RequiresLineOfSight=false; prompt.Parent=sign; prompt.Triggered:Connect(function(user) if user==plr then OpenStation:FireClient(user,'Base') end end)
+ part(model,'MachineBase',V3(22,1.5,22),CF(x,Y0+.9,z),PAL.darkSteel,MAT.Metal)
+ part(model,'ConveyorFrame',V3(9,.65,17),CF(x,Y0+2,z+1),PAL.darkSteel,MAT.Metal)
+ part(model,'ConveyorBelt',V3(7,.18,15),CF(x,Y0+2.42,z+1),RGB(22,27,30),MAT.Rubber)
+ for _,sx in ipairs({-4.5,4.5}) do part(model,'ConveyorRail',V3(.45,1,17),CF(x+sx,Y0+2.8,z+1),PAL.lightSteel,MAT.Metal) end
+ for i=0,7 do local roller=part(model,'ConveyorRoller',V3(7.1,.55,.55),CF(x,Y0+2.4,z-6+i*2),PAL.steel,MAT.Metal); roller.Shape=Enum.PartType.Cylinder; roller.CFrame=roller.CFrame*ANG(0,0,PI/2) end
+ part(model,'MachineHousing',V3(12,8,8),CF(x,Y0+6,z-5),col,MAT.Metal)
+ part(model,'MachineFace',V3(8,5,.25),CF(x,Y0+6,z-9.15),PAL.ink,MAT.Metal)
+ local g=deco(model,'MachineStatus',V3(5,.35,.3),CF(x,Y0+8,z-9.35),col,MAT.Neon); glow(g,col,1,20)
+ for _,side in ipairs({-1,1}) do local bx=x+side*6.8; part(model,'RobotArmPedestal',V3(2,1.2,2),CF(bx,Y0+3.1,z+1),PAL.darkSteel,MAT.Metal); local lower=part(model,'RobotArmLower',V3(1.1,4.2,1.1),CF(bx,Y0+5.5,z+1),PAL.lightSteel,MAT.Metal); lower.CFrame=lower.CFrame*ANG(0,0,RAD(side*18)); ball(model,'RobotArmJoint',1.5,CF(bx-side*.4,Y0+7.6,z+1),col,MAT.Metal); local upper=part(model,'RobotArmUpper',V3(1,3.5,1),CF(bx-side*1.3,Y0+8.6,z+1),PAL.lightSteel,MAT.Metal); upper.CFrame=upper.CFrame*ANG(0,0,RAD(-side*32)); part(model,'RobotGripper',V3(2,.6,1.4),CF(bx-side*2.4,Y0+10.2,z+1),col,MAT.Metal) end
+ local sign=part(model,'MachineLabel',V3(18,2,.3),CF(x,Y0+11.5,z-5),PAL.ink,MAT.Metal); label(sign,Enum.NormalId.Back,string.upper(name),col,Enum.Font.GothamBlack)
+local prompt=Instance.new('ProximityPrompt'); prompt.ActionText='Manage machine'; prompt.ObjectText=factoryMachineDefs[name].title; prompt.MaxActivationDistance=12; prompt.RequiresLineOfSight=false; prompt.Parent=sign; prompt.Triggered:Connect(function(user) if user==plr then OpenStation:FireClient(user,'Base') end end)
+ return model
 end
 renderFactoryMachine=spawnFactoryMachine
+local function animateFactoryCycle(plr,name,duration)
+ local slot=plr:GetAttribute('FactoryPlot'); local plot=slot and plotModels[slot]; local model=plot and plot:FindFirstChild('Machine_'..name); if not model then return end
+ local deadline=os.clock()+(duration or 20)
+ task.spawn(function()
+  while os.clock()<deadline and model.Parent do
+   for _,roller in ipairs(model:GetChildren()) do if roller.Name=='ConveyorRoller' then roller.CFrame=roller.CFrame*ANG(RAD(24),0,0) end end
+   local pivot=model:GetPivot().Position; local item=part(model,'MovingWorkpiece',V3(1.4,1.1,1.4),CF(pivot.X,Y0+3.35,pivot.Z+8),PAL.gold,MAT.Metal); item.CanCollide=false
+   local tween=TweenService:Create(item,TweenInfo.new(3.2,Enum.EasingStyle.Linear),{CFrame=CF(pivot.X,Y0+3.35,pivot.Z-6)}); tween:Play(); tween.Completed:Wait(); if item.Parent then item:Destroy() end
+   task.wait(.15)
+  end
+ end)
+ task.spawn(function()
+  local arm=model:FindFirstChild('RobotArmUpper'); if not arm then return end; local home=arm.CFrame
+  while os.clock()<deadline and arm.Parent do local down=home*ANG(RAD(28),0,RAD(22)); local t1=TweenService:Create(arm,TweenInfo.new(.55,Enum.EasingStyle.Sine),{CFrame=down}); t1:Play(); t1.Completed:Wait(); local t2=TweenService:Create(arm,TweenInfo.new(.55,Enum.EasingStyle.Sine),{CFrame=home}); t2:Play(); t2.Completed:Wait() end
+ end)
+end
+
 local function fresh()
  return {materials={Scrap=0,Bolts=0,Copper=0,Rubber=0,Battery=0,Steel=0,Silicon=0,['Heat Alloy']=0,['Power Cell']=0,Titanium=0,['Cryo Circuit']=0,Processor=0,['Plasma Core']=0,['Rare Processor']=0},robots={},activeRobot='Scrapling',baseLevel=1,xp=0,transport='None',packLevel=1,carriedUnits=0,carriedMaterials={},training={Strength=0,Stamina=0,Agility=0},trainingMode=nil,leagueRank=1,leagueWins=0,titanActive=false,factoryMachines={Extractor=false,PartsDropper=false,AssemblyLine=false,UpgradeCradle=false,Refinery=false,ResearchLab=false},factoryRunning={}}
 end
@@ -2067,7 +2099,7 @@ Action.OnServerInvoke=function(plr,action,arg)
   if not cycle or not (d.factoryMachines and d.factoryMachines[arg]) then return {ok=false,message='Purchase this machine first'} end
   d.factoryRunning=d.factoryRunning or {}; if d.factoryRunning[arg] then return {ok=false,message='Machine cycle already running'} end
   for k,v in pairs(cycle.input) do if (d.materials[k] or 0)<v and not d.ownerUnlimitedSupplies then return {ok=false,message='Load '..v..' '..k..' to start this machine'} end end
-  spend(d,cycle.input); d.factoryRunning[arg]=true; send(plr); notify(plr,arg..' started • production takes 20 seconds')
+  spend(d,cycle.input); d.factoryRunning[arg]=true; send(plr); animateFactoryCycle(plr,arg,20); notify(plr,arg..' started • watch the conveyor move your materials • 20 seconds')
   task.delay(20,function() if plr.Parent and playerData[plr]==d and d.factoryRunning and d.factoryRunning[arg] then for k,v in pairs(cycle.output) do d.materials[k]=(d.materials[k] or 0)+v end; d.factoryRunning[arg]=nil; notify(plr,arg..' cycle complete • materials delivered to depot'); send(plr) end end)
   return {ok=true,message='Machine running • collect output in 20 seconds'}
  elseif action=='CraftRobot' then
@@ -2077,7 +2109,7 @@ Action.OnServerInvoke=function(plr,action,arg)
   if d.robots[arg] then return {ok=false,message='You already own '..arg} end
   if d.baseLevel<r.level then return {ok=false,message='Upgrade your base to level '..r.level} end
   local ok,k,v=hasCost(d,r.cost); if not ok then return {ok=false,message='Need '..v..' '..k} end
-  spend(d,r.cost); d.assemblyBusy=arg; send(plr); notify(plr,'CONVEYOR STARTED • '..arg..' is being assembled')
+  spend(d,r.cost); d.assemblyBusy=arg; send(plr); animateFactoryCycle(plr,'AssemblyLine',7); notify(plr,'CONVEYOR STARTED • '..arg..' is being assembled')
   task.delay(7,function()
    if plr.Parent and state(plr)==d and d.assemblyBusy==arg then
     d.robots[arg]={power=r.power,level=1}; d.activeRobot=arg; d.assemblyBusy=nil
