@@ -1465,11 +1465,16 @@ local enemyStats={
  Fire ={hp=240,damage=24,level=4,style='Oni Shogun'},
 }
 local makeEnemy
-makeEnemy=function(biome,pos)
+makeEnemy=function(biome,pos,leagueOwner,leagueRank)
  local st=enemyStats[biome]; local style=STYLES[st.style]; local s=style.s
+ local rank=leagueRank and math.clamp(tonumber(leagueRank) or 1,1,5) or 0
+ local leagueHp={1,2.1,3.8,6.8,12}; local leagueDamage={1,1.45,2.1,3.2,5}
+ local hpScale=rank>0 and leagueHp[rank] or 1; local damageScale=rank>0 and leagueDamage[rank] or 1
+ local speedScale=rank>0 and (1+(rank-1)*.16) or 1
  local model=Instance.new('Model'); model.Name=st.style; model.Parent=enemyFolder
  local rig,core=buildRobot(model,st.style,true)
- local hum=Instance.new('Humanoid'); hum.MaxHealth=st.hp; hum.Health=st.hp
+ local hum=Instance.new('Humanoid'); hum.MaxHealth=math.floor(st.hp*hpScale); hum.Health=hum.MaxHealth
+ if leagueOwner then model:SetAttribute('LeagueOwner',leagueOwner); model:SetAttribute('LeagueRank',rank); model:SetAttribute('TargetedBy',leagueOwner) end
  hum.DisplayDistanceType=Enum.HumanoidDisplayDistanceType.None; hum.HealthDisplayType=Enum.HumanoidHealthDisplayType.AlwaysOff; hum.Parent=model
  model.PrimaryPart=core
  local head=nil; for _,it in ipairs(rig.items) do if it.p.Name=='Head' then head=it.p end end
@@ -1481,7 +1486,7 @@ makeEnemy=function(biome,pos)
  local hl=Instance.new('Highlight'); hl.FillColor=Color3.new(1,1,1); hl.FillTransparency=.6; hl.OutlineTransparency=1; hl.Enabled=false; hl.Parent=model
  local lastHealth=st.hp
  hum.HealthChanged:Connect(function(h)
-  fill.Size=UDim2.fromScale(math.clamp(h/st.hp,0,1),1)
+  fill.Size=UDim2.fromScale(math.clamp(h/math.max(1,hum.MaxHealth),0,1),1)
   if h<lastHealth and h>0 then hl.Enabled=true; task.delay(.1,function() hl.Enabled=false end) end
   lastHealth=h
  end)
@@ -1495,14 +1500,14 @@ makeEnemy=function(biome,pos)
  end)
  local cur=V3(pos.X,groundY(pos.X,pos.Z),pos.Z); local home=V3(pos.X,0,pos.Z)
  local yaw=math.random()*PI*2; local phase=0; local atk=nil; local lastHit=0; local lastClock=os.clock()
- local reach=7*s; local speed=6.2+s*1.2
+ local reach=7*s; local speed=(6.2+s*1.2)*speedScale
  rig:pose(CF(cur.X,cur.Y+FEET*s,cur.Z)*ANG(0,yaw,0),{})
  hum.Died:Connect(function()
   local uid=model:GetAttribute('TargetedBy'); local winner=uid and Players:GetPlayerByUserId(uid)
   if winner then local data=state(winner); if data then
    if model:GetAttribute('LeagueOwner')==winner.UserId and model:GetAttribute('TargetedBy')==winner.UserId then
     data.leagueWins=(data.leagueWins or 0)+1; data.leagueRank=math.min(5,(data.leagueRank or 1)+1)
-    notify(winner,'LEAGUE VICTORY • promoted to '..LEAGUE_NAMES[data.leagueRank])
+    notify(winner,data.leagueRank>=5 and 'LEAGUE VICTORY • Grand Shogun defeated. Elite rematch unlocked.' or 'LEAGUE VICTORY • promoted to '..LEAGUE_NAMES[data.leagueRank])
    end
    local mat=biomeInfo[biome].materials[math.random(1,#biomeInfo[biome].materials)]
    data.xp+=st.level*18; data.materials[mat]=(data.materials[mat] or 0)+math.random(2,5)
@@ -1536,7 +1541,7 @@ makeEnemy=function(biome,pos)
     local moving=false
     if atk then
      atk.t+=dt
-     if not atk.hit and atk.t>=.5 then atk.hit=true; if tph and tph.Parent and td<reach*1.7 then local owner=tp and state(tp); local stamina=owner and owner.training and owner.training.Stamina or 0; tph:TakeDamage(math.max(1,st.damage*(1-math.min(.45,stamina*.004))) ) end end
+     if not atk.hit and atk.t>=.5 then atk.hit=true; if tph and tph.Parent and td<reach*1.7 then local owner=tp and state(tp); local stamina=owner and owner.training and owner.training.Stamina or 0; tph:TakeDamage(math.max(1,st.damage*damageScale*(1-math.min(.45,stamina*.004))) ) end end
      if atk.t>=.95 then atk=nil end
     elseif tr and td<88 then
      local dir=V3(tr.Position.X-cur.X,0,tr.Position.Z-cur.Z)
@@ -1617,14 +1622,17 @@ local function makeCompanion(plr)
      cur=V3(cur.X,groundY(cur.X,cur.Z),cur.Z)
      if moving then yaw=turnToward(yaw,math.atan2(-travelDir.X,-travelDir.Z),math.min(1,dt*4)) end
     end
-    local foe=nil; local foeCore=nil; local nearest=90
+    local foe=nil; local foeCore=nil; local nearest=85; local priority=2
     for _,enemy in ipairs(enemyFolder:GetChildren()) do
      local ecore=enemy:FindFirstChild('Torso'); local eh=enemy:FindFirstChildOfClass('Humanoid')
-     if enemy:GetAttribute('TargetedBy')==plr.UserId and ecore and eh and eh.Health>0 then
-      local dd=(ecore.Position-cur).Magnitude
-      if dd<nearest then nearest=dd; foe=eh; foeCore=ecore end
+     local owner=enemy:GetAttribute('LeagueOwner'); local target=enemy:GetAttribute('TargetedBy')
+     if ecore and eh and eh.Health>0 and (not owner or owner==plr.UserId) and (not target or target==plr.UserId) then
+      local fromPlayer=(ecore.Position-root.Position).Magnitude; local dd=(ecore.Position-cur).Magnitude
+      local p=(target==plr.UserId) and 0 or 1
+      if fromPlayer<75 and dd<nearest and p<=priority then nearest=dd; foe=eh; foeCore=ecore; priority=p end
      end
     end
+    if foe and foe.Parent and not foe.Parent:GetAttribute('TargetedBy') then foe.Parent:SetAttribute('TargetedBy',plr.UserId) end
     if foe and foeCore and not trainingMode then
      local delta=V3(foeCore.Position.X-cur.X,0,foeCore.Position.Z-cur.Z)
      if delta.Magnitude>5 then local step=math.min(22*dt,delta.Magnitude-4); cur=cur+delta.Unit*step; cur=V3(cur.X,groundY(cur.X,cur.Z),cur.Z); moving=true; yaw=turnToward(yaw,math.atan2(-delta.X,-delta.Z),dt*6)
@@ -1632,7 +1640,7 @@ local function makeCompanion(plr)
     end
     if atk then
      atk.t+=dt
-     if not atk.hit and atk.t>=.35 then atk.hit=true; if foe and foe.Health>0 then foe:TakeDamage(12) end end
+     if not atk.hit and atk.t>=.35 then atk.hit=true; if foe and foe.Health>0 then local data=state(plr); local robot=data and data.robots[data.activeRobot]; local level=robot and robot.level or 1; local power=robot and robot.power or 8; local strength=data and data.training and data.training.Strength or 0; foe:TakeDamage(math.max(8,power*.75+level*2+strength*.35)) end end
      if atk.t>=.75 then atk=nil end
     end
     if moving then phase+=dt*8 end
@@ -1871,9 +1879,9 @@ Action.OnServerInvoke=function(plr,action,arg)
   local rank=math.clamp(tonumber(d.leagueRank) or 1,1,5)
   for _,enemy in ipairs(enemyFolder:GetChildren()) do if enemy:GetAttribute('LeagueOwner')==plr.UserId then local eh=enemy:FindFirstChildOfClass('Humanoid'); if eh and eh.Health>0 then return {ok=false,message='Defeat your current league opponent first'} end end end
   local biome=LEAGUE_BIOMES[math.min(rank,4)]; local root=plr.Character and plr.Character:FindFirstChild('HumanoidRootPart'); local pos=root and (root.Position+root.CFrame.LookVector*24) or V3(0,0,-20)
-  local foe=makeEnemy(biome,V3(pos.X,groundY(pos.X,pos.Z),pos.Z)); foe.Name='League_'..rank..'_'..LEAGUE_NAMES[rank]; foe:SetAttribute('LeagueOwner',plr.UserId); foe:SetAttribute('LeagueRank',rank)
+  local foe=makeEnemy(biome,V3(pos.X,groundY(pos.X,pos.Z),pos.Z),plr.UserId,rank); foe.Name='League_'..rank..'_'..LEAGUE_NAMES[rank]
   for _,ui in ipairs(foe:GetDescendants()) do if ui:IsA('TextLabel') then ui.Text=string.upper(LEAGUE_NAMES[rank])..'  •  RANK '..rank end end
-  local eh=foe:FindFirstChildOfClass('Humanoid'); if eh then local multiplier=1+(rank-1)*.55; eh.MaxHealth=math.floor(eh.MaxHealth*multiplier); eh.Health=eh.MaxHealth end
+  local eh=foe:FindFirstChildOfClass('Humanoid')
   return {ok=true,message='League opponent deployed: '..LEAGUE_NAMES[rank]..' • find it and fight!'}
  elseif action=='RefineScrap' then
   local cost={Scrap=10}; local ok,k,v=hasCost(d,cost); if not ok then return {ok=false,message='Refinery needs '..v..' '..k} end
