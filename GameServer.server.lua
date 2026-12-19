@@ -1686,7 +1686,8 @@ end
 
 local function makeCompanion(plr)
  local existing=companionFolder:FindFirstChild('Companion_'..plr.UserId); if existing then existing:Destroy() end
- local d=state(plr); local styleName=(d and STYLES[d.activeRobot]) and d.activeRobot or 'Scrapling'
+ local d=state(plr); if not d or d.brainType=='Unassigned' or not (d.robots and d.robots.Scrapling) then return nil end
+ local styleName=(d and STYLES[d.activeRobot]) and d.activeRobot or 'Scrapling'
  local model=Instance.new('Model'); model.Name='Companion_'..plr.UserId; model.Parent=companionFolder; model:SetAttribute('OwnerUserId',plr.UserId); model:SetAttribute('MaxHealth',100); model:SetAttribute('Health',100)
  local rig,core=buildRobot(model,styleName,false); model.PrimaryPart=core
  local robotStats=d and d.robots[d.activeRobot] or {level=1,power=8}
@@ -2030,7 +2031,7 @@ local function isAtOwnFactory(plr)
 end
 
 local function fresh()
- return {materials={Scrap=0,Bolts=0,Copper=0,Rubber=0,Battery=0,Steel=0,Silicon=0,['Heat Alloy']=0,['Power Cell']=0,Titanium=0,['Cryo Circuit']=0,Processor=0,['Plasma Core']=0,['Rare Processor']=0},robots={},activeRobot='Scrapling',baseLevel=1,xp=0,transport='None',packLevel=1,carriedUnits=0,carriedMaterials={},training={Strength=0,Stamina=0,Agility=0},trainingMode=nil,leagueRank=1,leagueWins=0,titanActive=false,factoryMachines={HeadLine=true,Extractor=false,PartsDropper=false,AssemblyLine=false,UpgradeCradle=false,Refinery=false,ResearchLab=false},factoryRunning={},inExpedition=false}
+ return {materials={Scrap=0,Bolts=0,Copper=0,Rubber=0,Battery=0,Steel=0,Silicon=0,['Heat Alloy']=0,['Power Cell']=0,Titanium=0,['Cryo Circuit']=0,Processor=0,['Plasma Core']=0,['Rare Processor']=0},robots={},activeRobot='Unbuilt',baseLevel=1,xp=0,transport='None',packLevel=1,carriedUnits=0,carriedMaterials={},training={Strength=0,Stamina=0,Agility=0},trainingMode=nil,leagueRank=1,leagueWins=0,titanActive=false,factoryMachines={HeadLine=false,Extractor=false,PartsDropper=false,AssemblyLine=false,UpgradeCradle=false,Refinery=false,ResearchLab=false},factoryRunning={},inExpedition=false,brainType='Unassigned'}
 end
 send=function(plr) if playerData[plr] then StateChanged:FireClient(plr,pack(playerData[plr],plr)) end end
 local biomesPublic={}
@@ -2104,7 +2105,7 @@ Action.OnServerInvoke=function(plr,action,arg)
   spend(d,def.cost); d.factoryMachines[arg]=true; spawnFactoryMachine(plr,arg); send(plr); return {ok=true,message=def.title..' purchased and installed on your factory plot'}
  elseif action=='ChooseBrain' then
   local brains={Strategic=true,Aggressive=true,Guardian=true}; if not brains[arg] then return {ok=false,message='Unknown robot brain'} end
-  d.brainType=arg; send(plr); return {ok=true,message=arg..' brain selected'}
+  d.brainType=arg; d.robots=d.robots or {}; d.robots.Scrapling={power=8,level=1}; d.activeRobot='Scrapling'; makeCompanion(plr); send(plr); return {ok=true,message=arg..' brain selected • your Scrapling head is installed'}
  elseif action=='StartFactoryMachine' then
   if not isAtOwnFactory(plr) then return {ok=false,message='You must be at your own factory to operate this machine'} end
   local cycles={Extractor={input={Battery=1,Scrap=3},output={Scrap=8,Copper=2}},PartsDropper={input={Steel=4,Copper=2},output={Bolts=8,Steel=2}},Refinery={input={Scrap=10},output={Steel=5,Bolts=5,Copper=3}}}; local cycle=cycles[arg]
@@ -2196,17 +2197,21 @@ end
 -- Physical factory purchase plates; construction is done on the plot, not in the menu.
 local function createFactoryBuildPads(slot)
  local plot=plotModels[slot]; local def=plotDefs[slot]
- if not plot or not def or plot:FindFirstChild('FactoryPurchasePlates') then return end
+ if not plot or not def then return end
+ local existing=plot:FindFirstChild('FactoryPurchasePlates'); if existing then existing:Destroy() end
  local folderPads=Instance.new('Folder'); folderPads.Name='FactoryPurchasePlates'; folderPads.Parent=plot
  local order={'HeadLine','Extractor','Refinery','PartsDropper','AssemblyLine','UpgradeCradle','ResearchLab'}
  for i,machine in ipairs(order) do
   local col=(i-1)%4; local row=math.floor((i-1)/4)
-  local x=def.x-39+col*26; local z=def.z+34+row*12
-  local plate=part(folderPads,'BuyPlate_'..machine,V3(20,.45,8),CF(x,Y0+.25,z),machine=='HeadLine' and PAL.cyan or PAL.gold,MAT.Metal)
+  local x=def.x-39+col*26; local z=def.z+56+row*11
+  local plate=part(folderPads,'BuyPlate_'..machine,V3(20,.65,8),CF(x,Y0+.35,z),machine=='HeadLine' and RGB(58,190,112) or PAL.gold,MAT.Metal)
+  plate.Material=MAT.Neon; plate.Transparency=.08
+  local rim=part(folderPads,'PlateRim_'..machine,V3(20.8,.18,8.8),CF(x,Y0+.05,z),machine=='HeadLine' and RGB(58,190,112) or PAL.gold,MAT.Metal); rim.CanCollide=false; rim.Transparency=.18
   local defn=factoryMachineDefs[machine]
   local costText='FREE STARTER LINE'
   if machine~='HeadLine' then local entries={}; for material,amount in pairs((defn and defn.cost) or {}) do table.insert(entries,tostring(amount)..' '..material) end; table.sort(entries); costText='BUY FOR '..table.concat(entries,' + ') end
-  label(plate,Enum.NormalId.Top,string.upper((defn and defn.title or machine)..' • '..costText),PAL.bone,Enum.Font.GothamBold)
+  label(plate,Enum.NormalId.Top,(machine=='HeadLine' and 'FREE • CLAIM STARTER HEAD LINE' or 'BUY '..string.upper((defn and defn.title or machine))..' • '..costText),PAL.bone,Enum.Font.GothamBlack)
+  local beacon=deco(folderPads,'PlateBeacon_'..machine,V3(1.2,5,1.2),CF(x,Y0+3,z),machine=='HeadLine' and RGB(58,255,132) or PAL.gold,MAT.Neon); glow(beacon,beacon.Color,.8,14)
   local prompt=Instance.new('ProximityPrompt'); prompt.ActionText=machine=='HeadLine' and 'CLAIM FREE' or 'BUY MACHINE'; prompt.ObjectText=defn and defn.title or machine
   prompt.HoldDuration=.35; prompt.MaxActivationDistance=12; prompt.RequiresLineOfSight=false; prompt.Parent=plate
   prompt.Triggered:Connect(function(plr)
@@ -2281,7 +2286,8 @@ local function onPlayer(plr)
  if playerData[plr] then return end
  local d=fresh(); d.ownerUnlimitedSupplies=nil
  if STORE then local ok,saved=pcall(function() return STORE:GetAsync('u'..plr.UserId) end); if ok and type(saved)=='table' then for k,v in pairs(saved) do d[k]=v end end end
- d.materials=d.materials or fresh().materials; d.baseLevel=math.max(1,tonumber(d.baseLevel) or 1); d.titanActive=false; d.inExpedition=false; d.factoryMachines=d.factoryMachines or fresh().factoryMachines; d.factoryMachines.HeadLine=true; d.brainType=d.brainType or 'Unassigned'; d.factoryRunning={}
+ d.materials=d.materials or fresh().materials; d.baseLevel=math.max(1,tonumber(d.baseLevel) or 1); d.titanActive=false; d.inExpedition=false; d.factoryMachines=d.factoryMachines or fresh().factoryMachines; d.brainType=d.brainType or 'Unassigned'; d.factoryRunning={}
+  if d.brainType=='Unassigned' then d.factoryMachines.HeadLine=false; d.robots=d.robots or {}; d.robots.Scrapling=nil; d.activeRobot='Unbuilt' else d.factoryMachines.HeadLine=true; d.robots=d.robots or {}; d.robots.Scrapling=d.robots.Scrapling or {power=8,level=1}; d.activeRobot=d.activeRobot or 'Scrapling' end
   for material,amount in pairs(d.materials) do if type(amount)=='number' and amount>120 then d.materials[material]=120 end end
  if not d.robots.Scrapling then d.robots.Scrapling={power=8,level=1} end
  for _,robot in pairs(d.robots) do robot.level=math.max(1,tonumber(robot.level) or 1); robot.power=tonumber(robot.power) or 8 end
@@ -2290,7 +2296,7 @@ local function onPlayer(plr)
  d.training=d.training or {Strength=0,Stamina=0,Agility=0}; d.leagueRank=d.leagueRank or 1; d.leagueWins=d.leagueWins or 0; d.trainingMode=nil; d.adminSpeed=1; d.adminStrength=1; d.adminFly=false; d.adminInvisible=false
  playerData[plr]=d
  spawnCounter+=1; local pad=assignPlayerPlot(plr) or spawnPads[(spawnCounter%3)+1]
-  local slot=plr:GetAttribute('FactoryPlot'); if slot and slot>0 then createFactoryBuildPads(slot); if not plotModels[slot]:FindFirstChild('Machine_HeadLine') then spawnFactoryMachine(plr,'HeadLine') end end
+  local slot=plr:GetAttribute('FactoryPlot'); if slot and slot>0 then createFactoryBuildPads(slot) end
   for lvl=2,d.baseLevel do spawnFactoryUpgrade(plr,lvl) end
  local function placeCharacter(ch)
   plr:SetAttribute('MenuPaused',nil); pausedAt[plr]=nil
@@ -2304,7 +2310,7 @@ local function onPlayer(plr)
  end
  plr.CharacterAdded:Connect(placeCharacter)
  if plr.Character then task.spawn(placeCharacter,plr.Character) end
- refreshSharedBase(); makeCompanion(plr)
+ refreshSharedBase(); if d.brainType~='Unassigned' then makeCompanion(plr) end
  if d.transport and d.transport~='None' then spawnBike(plr,d.transport) end
  send(plr)
 end
