@@ -36,6 +36,7 @@ local itemColors={Scrap=RGB(150,152,146),Bolts=RGB(190,190,180),Copper=RGB(200,1
 local state=nil; local selected='Overview'; local busy=false
 local setMenuOpen
 local setSprinting
+local applySprint
 
 local function make(class,props,parent)
  local o=Instance.new(class); for k,v in pairs(props or {}) do o[k]=v end; o.Parent=parent; return o
@@ -99,8 +100,8 @@ local body=make('ScrollingFrame',{Position=UDim2.fromOffset(210,84),Size=UDim2.n
 corner(body,10); make('UIPadding',{PaddingTop=UDim.new(0,14),PaddingBottom=UDim.new(0,14),PaddingLeft=UDim.new(0,14),PaddingRight=UDim.new(0,14)},body)
 make('UIListLayout',{Padding=UDim.new(0,10),SortOrder=Enum.SortOrder.LayoutOrder},body)
 
-local tabs={'Overview','Inventory','Robots','Crafting','Base','Training','League','Vehicles','Refinery','Research','Biomes','Settings'}
-local tabLabels={Overview='HOME',Inventory='BACKPACK',Robots='ROBOT BAY',Crafting='BUILD LINE',Base='DEPOT',Training='GYM',League='FIGHT LEAGUE',Vehicles='GARAGE',Refinery='REFINERY',Research='RESEARCH',Biomes='REGIONS',Settings='SETTINGS'}
+local tabs={'Overview','Inventory','Robots','Crafting','Base','Training','League','Vehicles','Refinery','Research','Biomes','Admin'}
+local tabLabels={Overview='HOME',Inventory='BACKPACK',Robots='ROBOT BAY',Crafting='BUILD LINE',Base='DEPOT',Training='GYM',League='FIGHT LEAGUE',Vehicles='GARAGE',Refinery='REFINERY',Research='RESEARCH',Biomes='REGIONS',Admin='ADMIN TOOLS'}
 local tabButtons={}
 local order=0
 local function nextOrder() order+=1; return order end
@@ -247,14 +248,26 @@ refresh=function()
   local regions={{'Earthlands','Easy  ·  Level 1  ·  Ashigaru Scrappers','Scrap, bolts, copper, rubber, batteries',RGB(112,190,96)},{'Sandlands','Moderate  ·  Level 2  ·  Desert Ronin','Silicon, heat alloy, power cells',RGB(238,184,92)},
    {'Snowlands','Hard  ·  Level 3  ·  Yuki Guardians','Titanium, cryo circuits, processors',RGB(130,214,240)},{'Firelands','Extreme  ·  Level 4  ·  Oni Shoguns','Plasma cores, rare processors, heat alloy',RGB(255,120,70)}}
   for _,v in ipairs(regions) do card(v[1],v[2]..'\n'..v[3],nil,nil,v[4]) end
- elseif selected=='Settings' then
-  heading('OWNER TEST SETTINGS')
+ elseif selected=='Admin' then
+  heading('OWNER / ADMIN TOOLS')
   if state.isOwner then
-   para('These controls only affect your player and reset when this server session ends. Other players keep normal survival progression.',T.sub,42)
-   card('Unlimited resources',state.unlimitedSupplies and 'ENABLED • crafting, robot builds, upgrades, vehicles and refinery input are free for your account.' or 'DISABLED • collect and spend materials normally. Enable this when testing builds and progression.',state.unlimitedSupplies and 'TURN OFF' or 'TURN ON',function() act('SetTestResources',not state.unlimitedSupplies) end,state.unlimitedSupplies and T.good or T.accent)
-   para('This does not fill your backpack or depot with materials; it bypasses resource costs for your account only.',T.sub,38)
+   para('Testing controls are private to the experience owner and affect only your character. They reset when you leave.',T.sub,42)
+   card('Unlimited resources',state.unlimitedSupplies and 'ENABLED • crafting, robot builds, upgrades, vehicles and refinery input are free.' or 'DISABLED • normal material costs apply.',state.unlimitedSupplies and 'TURN OFF' or 'TURN ON',function() act('SetTestResources',not state.unlimitedSupplies) end,state.unlimitedSupplies and T.good or T.accent)
+   para('MOVEMENT & COMBAT',T.text,28)
+   card('Movement speed','Current: '..tostring(state.adminSpeed or 1)..'× normal speed.','1.5×',function() act('AdminSetSpeed',1.5) end,T.accent)
+   card('Fast movement','Set walking speed to 2.5× normal.','2.5×',function() act('AdminSetSpeed',2.5) end,T.accent)
+   card('Extreme movement','Set walking speed to 4× normal.','4×',function() act('AdminSetSpeed',4) end,T.warn)
+   card('Normal movement','Restore standard walking speed.','RESET SPEED',function() act('AdminSetSpeed',1) end,T.sub)
+   card('Combat strength','Current: '..tostring(state.adminStrength or 1)..'× player punch damage.','2×',function() act('AdminSetStrength',2) end,T.accent)
+   card('Heavy punches','Set player punch damage to 4×.','4×',function() act('AdminSetStrength',4) end,T.warn)
+   card('One-hit testing','Set player punch damage to 8×.','8×',function() act('AdminSetStrength',8) end,T.warn)
+   card('Normal strength','Restore normal punch damage.','RESET',function() act('AdminSetStrength',1) end,T.sub)
+   card('Flight',state.adminFly and 'ENABLED • WASD steer, Space rises and Left Ctrl descends.' or 'Disabled • fly freely around the map.','FLY ON / OFF',function() act('AdminSetFly',not state.adminFly) end,state.adminFly and T.good or T.accent)
+   card('Invisibility',state.adminInvisible and 'ENABLED • your character is hidden from other players.' or 'Disabled • toggle to hide or reveal your character.','HIDE / SHOW',function() act('AdminSetInvisible',not state.adminInvisible) end,state.adminInvisible and T.good or T.accent)
+   card('Reset all admin powers','Return resources, movement, strength, flight and visibility to normal.','RESET ALL',function() act('AdminReset') end,T.sub)
+   para('Admin powers do not change other players or permanently change your saved character.',T.sub,38)
   else
-   para('No owner testing controls are available on this account.',T.sub,30)
+   para('Admin tools are restricted to the experience owner.',T.sub,30)
   end
  end
 end
@@ -271,6 +284,7 @@ for i,t in ipairs(tabs) do
  local b=make('TextButton',{Name=t,LayoutOrder=i,Size=UDim2.new(1,0,0,38),BackgroundColor3=T.card,Text='   '..(tabLabels[t] or string.upper(t)),TextColor3=T.sub,Font=FONTB,TextSize=12,TextXAlignment=Enum.TextXAlignment.Left,AutoButtonColor=false,ZIndex=4},nav)
  corner(b,8); make('Frame',{Name='Bar',Size=UDim2.new(0,4,1,-12),Position=UDim2.fromOffset(0,6),BackgroundColor3=T.accent,BorderSizePixel=0,Visible=false,ZIndex=5},b)
  tabButtons[t]=b
+ if t=='Admin' then b.Visible=state and state.isOwner==true end
  b.MouseEnter:Connect(function() if selected~=t then tween(b,.1,{BackgroundColor3=T.cardHover}) end end)
  b.MouseLeave:Connect(function() if selected~=t then tween(b,.12,{BackgroundColor3=T.card}) end end)
  b.MouseButton1Click:Connect(function() selectTab(t) end)
@@ -396,7 +410,7 @@ UIS.InputBegan:Connect(function(input,processed)
  if processed then return end
  if input.KeyCode==Enum.KeyCode.B then toggle() end
 end)
-StateChanged.OnClientEvent:Connect(function(s) state=s; if menuOpen then refresh() end end)
+StateChanged.OnClientEvent:Connect(function(s) state=s; if tabButtons.Admin then tabButtons.Admin.Visible=state.isOwner==true end; if applySprint then applySprint() end; if menuOpen then refresh() end end)
 OpenGarage.OnClientEvent:Connect(function() selected='Vehicles'; show() end)
 OpenStation.OnClientEvent:Connect(function(tab) if tabButtons[tab] then selected=tab; show() end end)
 Notify.OnClientEvent:Connect(toastMsg)
@@ -500,9 +514,10 @@ local WALK_SPEED=16
 local SPRINT_SPEED=25
 local sprintButton=make('TextButton',{Name='SprintButton',AnchorPoint=Vector2.new(1,1),Position=UDim2.new(1,-28,1,-118),Size=UDim2.fromOffset(124,54),BackgroundColor3=T.accentDark,Text='SPRINT',TextColor3=T.text,Font=FONTB,TextSize=15,AutoButtonColor=false,Visible=UIS.TouchEnabled},hud)
 corner(sprintButton,12); stroke(sprintButton,T.accent,1.5,.15)
-local function applySprint()
+applySprint=function()
  local ch=player.Character; local hum=ch and ch:FindFirstChildOfClass('Humanoid')
- if hum then hum.WalkSpeed=sprinting and SPRINT_SPEED or WALK_SPEED end
+ local base=WALK_SPEED*(state and tonumber(state.adminSpeed) or 1)
+ if hum then hum.WalkSpeed=sprinting and base*(SPRINT_SPEED/WALK_SPEED) or base end
  sprintButton.Text=sprinting and 'SPRINTING' or 'SPRINT'
  sprintButton.BackgroundColor3=sprinting and T.good or T.accentDark
 end
@@ -521,6 +536,38 @@ end)
 sprintButton.MouseButton1Down:Connect(function() if not menuOpen then setSprinting(true) end end)
 sprintButton.MouseButton1Up:Connect(function() setSprinting(false) end)
 sprintButton.MouseLeave:Connect(function() if UIS.TouchEnabled then setSprinting(false) end end)
+
+-- Owner flight controller: WASD steers, Space rises, Left Ctrl descends.
+local flightVelocity,flightGyro,flightRoot,flightHumanoid
+local function stopFlight()
+ if flightVelocity then flightVelocity:Destroy(); flightVelocity=nil end
+ if flightGyro then flightGyro:Destroy(); flightGyro=nil end
+ if flightHumanoid and flightHumanoid.Parent then flightHumanoid.AutoRotate=true end
+ flightRoot=nil; flightHumanoid=nil
+end
+local function updateFlight()
+ local enabled=state and state.isOwner and state.adminFly and not menuOpen
+ local ch=player.Character; local root=ch and ch:FindFirstChild('HumanoidRootPart'); local hum=ch and ch:FindFirstChildOfClass('Humanoid')
+ if not enabled or not root or not hum then stopFlight(); return end
+ if flightRoot~=root then
+  stopFlight(); flightRoot=root; flightHumanoid=hum
+  flightVelocity=Instance.new('BodyVelocity'); flightVelocity.Name='RSAdminFlightVelocity'; flightVelocity.MaxForce=V3(1e6,1e6,1e6); flightVelocity.P=25000; flightVelocity.Velocity=V3(0,0,0); flightVelocity.Parent=root
+  flightGyro=Instance.new('BodyGyro'); flightGyro.Name='RSAdminFlightGyro'; flightGyro.MaxTorque=V3(1e6,1e6,1e6); flightGyro.P=18000; flightGyro.D=900; flightGyro.Parent=root
+  hum.AutoRotate=false
+ end
+ local cam=workspace.CurrentCamera; if not cam then return end
+ local direction=V3(0,0,0)
+ if UIS:IsKeyDown(Enum.KeyCode.W) then direction+=cam.CFrame.LookVector end
+ if UIS:IsKeyDown(Enum.KeyCode.S) then direction-=cam.CFrame.LookVector end
+ if UIS:IsKeyDown(Enum.KeyCode.D) then direction+=cam.CFrame.RightVector end
+ if UIS:IsKeyDown(Enum.KeyCode.A) then direction-=cam.CFrame.RightVector end
+ if UIS:IsKeyDown(Enum.KeyCode.Space) then direction+=V3(0,1,0) end
+ if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then direction-=V3(0,1,0) end
+ if direction.Magnitude>0 then direction=direction.Unit end
+ flightVelocity.Velocity=direction*65; flightGyro.CFrame=cam.CFrame
+end
+RunService:BindToRenderStep('RSAdminFlight',Enum.RenderPriority.Character.Value+1,updateFlight)
+player.CharacterAdded:Connect(function() stopFlight() end)
 
 local function animate(kind) actionKind=kind; actionLen=(kind=='grab') and .5 or .34; actionUntil=os.clock()+actionLen end
 PromptService.PromptTriggered:Connect(function(prompt) if prompt.ActionText=='Collect' or prompt.ActionText=='Recover' or prompt.ActionText=='Search' then animate('grab') end end)
