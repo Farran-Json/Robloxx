@@ -34,6 +34,7 @@ local itemColors={Scrap=RGB(150,152,146),Bolts=RGB(190,190,180),Copper=RGB(200,1
 
 local state=nil; local selected='Overview'; local busy=false
 local setMenuOpen
+local setSprinting
 
 local function make(class,props,parent)
  local o=Instance.new(class); for k,v in pairs(props or {}) do o[k]=v end; o.Parent=parent; return o
@@ -419,7 +420,7 @@ local actionUntil=0; local actionKind='idle'; local actionLen=.32; local combo=0
 local sprinting=false
 local WALK_SPEED=16
 local SPRINT_SPEED=25
-local sprintButton=make('TextButton',{Name='SprintButton',AnchorPoint=Vector2.new(1,1),Position=UDim2.new(1,-28,1,-118),Size=UDim2.fromOffset(124,54),BackgroundColor3=T.accentDark,Text='SPRINT',TextColor3=T.text,Font=FONTB,TextSize=15,AutoButtonColor=false,Visible=UIS.TouchEnabled},gui)
+local sprintButton=make('TextButton',{Name='SprintButton',AnchorPoint=Vector2.new(1,1),Position=UDim2.new(1,-28,1,-118),Size=UDim2.fromOffset(124,54),BackgroundColor3=T.accentDark,Text='SPRINT',TextColor3=T.text,Font=FONTB,TextSize=15,AutoButtonColor=false,Visible=UIS.TouchEnabled},hud)
 corner(sprintButton,12); stroke(sprintButton,T.accent,1.5,.15)
 local function applySprint()
  local ch=player.Character; local hum=ch and ch:FindFirstChildOfClass('Humanoid')
@@ -427,7 +428,7 @@ local function applySprint()
  sprintButton.Text=sprinting and 'SPRINTING' or 'SPRINT'
  sprintButton.BackgroundColor3=sprinting and T.good or T.accentDark
 end
-local function setSprinting(on) sprinting=(on==true) and not menuOpen; applySprint() end
+setSprinting=function(on) sprinting=(on==true) and not menuOpen; applySprint() end
 player.CharacterAdded:Connect(function(ch)
  sprinting=false; local hum=ch:WaitForChild('Humanoid',8)
  if hum then hum.WalkSpeed=WALK_SPEED end
