@@ -208,8 +208,9 @@ refresh=function()
   local baseLevel=math.max(1,tonumber(state.baseLevel) or 1); local nextLevel=baseLevel+1; local cost=state.baseCosts and state.baseCosts[nextLevel]
   if cost then card('Upgrade to level '..nextLevel,'Required: '..fmtCost(cost),'Upgrade',function() act('UpgradeBase') end,T.good) else para('MAXIMUM LEVEL REACHED  ·  ROBOT WAREHOUSE',T.good,30) end
   heading('BUILD YOUR FACTORY • TYCOON')
-  para('Buy machines with scavenged materials. Purchased machines appear on your personal plot. Load the required inputs, start a cycle, then collect the output in depot storage.',T.sub,54)
-  local machineOrder={'Extractor','PartsDropper','AssemblyLine','UpgradeCradle','Refinery','ResearchLab'}
+  para('Buy machines with scavenged materials. Purchased machines appear on your personal plot. Load the listed inputs, watch the conveyor and robotic arms work, then collect the output in warehouse storage.',T.sub,54)
+  para('RECOMMENDED BUILD ORDER  ·  Extractor → Refinery → Parts Press → Assembly Line → Upgrade Cradle → Research Lab. Search the listed locations and bring materials back before purchasing each station.',T.accent,54)
+  local machineOrder={'Extractor','Refinery','PartsDropper','AssemblyLine','UpgradeCradle','ResearchLab'}
   for _,machine in ipairs(machineOrder) do
    local def=(state.factoryMachineDefs or {})[machine]; local owned=(state.factoryMachines or {})[machine]==true; local running=(state.factoryRunning or {})[machine]==true
    if def then
