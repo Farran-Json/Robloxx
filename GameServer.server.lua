@@ -970,30 +970,30 @@ station('Scrap Refinery',V3(-30,0,30),RGB(224,155,65),'Refinery'); station('Base
 do
  local gym=Instance.new('Model'); gym.Name='RobotTrainingGym'; gym.Parent=yard
  local function G(n,size,x,y,z,col,mat) return part(gym,n,size,CF(x,Y0+y,z),col,mat) end
- G('GymFloor',V3(42,.5,34),0,.25,-38,RGB(48,54,60),MAT.DiamondPlate)
- G('GymBackWall',V3(42,12,1),0,6,-55,RGB(62,70,76),MAT.Metal)
- G('GymLeftWall',V3(1,12,34),-21,6,-38,RGB(62,70,76),MAT.Metal)
- G('GymRightWall',V3(1,12,34),21,6,-38,RGB(62,70,76),MAT.Metal)
- G('GymRoofBeam',V3(42,1,1),0,12,-38,PAL.hazard,MAT.Metal)
- G('GymSign',V3(18,3,.4),0,9.5,-54.3,RGB(35,48,56),MAT.Metal)
- local sign=G('GymSignGlow',V3(16,2,.15),0,9.5,-54.55,PAL.cyan,MAT.Neon); sign.CanCollide=false
- G('PunchBagChain',V3(.25,3,.25),-11,10,-35,PAL.lightSteel,MAT.Metal)
- G('PunchBag',V3(2.8,6,2.8),-11,6.5,-35,RGB(150,42,48),MAT.Fabric)
- G('PunchBagBase',V3(5,.25,5),-11,.5,-35,RGB(82,86,90),MAT.Rubber)
- G('WeightBenchBase',V3(9,1,2.5),0,2,-34,RGB(62,74,82),MAT.Metal)
- G('WeightBenchPad',V3(8,.8,3),0,2.9,-34,RGB(38,76,104),MAT.Fabric)
- G('WeightRack',V3(1,7,1),5,3.5,-34,PAL.lightSteel,MAT.Metal)
- G('WeightBar',V3(13,.35,.35),5,6.8,-34,PAL.lightSteel,MAT.Metal)
- for _,x in ipairs({-1,0,1}) do G('WeightPlate',V3(.65,3,3),5+x*5,6.8,-34,RGB(32,38,44),MAT.Metal) end
- G('TreadmillDeck',V3(8,.7,13),12,1,-39,RGB(48,54,60),MAT.Metal)
- G('TreadmillBelt',V3(7,.15,11),12,1.45,-39,RGB(18,22,26),MAT.Rubber)
- G('TreadmillConsole',V3(7,5,.6),12,4,-32,PAL.darkSteel,MAT.Metal)
- for _,spec in ipairs({{'Punch bag',-11,-35},{'Weight training',0,-34},{'Agility treadmill',12,-39}}) do
+ G('GymFloor',V3(42,.5,34),0,.25,-82,RGB(48,54,60),MAT.DiamondPlate)
+ G('GymBackWall',V3(42,12,1),0,6,-99,RGB(62,70,76),MAT.Metal)
+ G('GymLeftWall',V3(1,12,34),-21,6,-82,RGB(62,70,76),MAT.Metal)
+ G('GymRightWall',V3(1,12,34),21,6,-82,RGB(62,70,76),MAT.Metal)
+ G('GymRoofBeam',V3(42,1,1),0,12,-82,PAL.hazard,MAT.Metal)
+ G('GymSign',V3(18,3,.4),0,9.5,-98.3,RGB(35,48,56),MAT.Metal)
+ local sign=G('GymSignGlow',V3(16,2,.15),0,9.5,-98.55,PAL.cyan,MAT.Neon); sign.CanCollide=false
+ G('PunchBagChain',V3(.25,3,.25),-11,10,-79,PAL.lightSteel,MAT.Metal)
+ G('PunchBag',V3(2.8,6,2.8),-11,6.5,-79,RGB(150,42,48),MAT.Fabric)
+ G('PunchBagBase',V3(5,.25,5),-11,.5,-79,RGB(82,86,90),MAT.Rubber)
+ G('WeightBenchBase',V3(9,1,2.5),0,2,-78,RGB(62,74,82),MAT.Metal)
+ G('WeightBenchPad',V3(8,.8,3),0,2.9,-78,RGB(38,76,104),MAT.Fabric)
+ G('WeightRack',V3(1,7,1),5,3.5,-78,PAL.lightSteel,MAT.Metal)
+ G('WeightBar',V3(13,.35,.35),5,6.8,-78,PAL.lightSteel,MAT.Metal)
+ for _,x in ipairs({-1,0,1}) do G('WeightPlate',V3(.65,3,3),5+x*5,6.8,-78,RGB(32,38,44),MAT.Metal) end
+ G('TreadmillDeck',V3(8,.7,13),12,1,-83,RGB(48,54,60),MAT.Metal)
+ G('TreadmillBelt',V3(7,.15,11),12,1.45,-83,RGB(18,22,26),MAT.Rubber)
+ G('TreadmillConsole',V3(7,5,.6),12,4,-76,PAL.darkSteel,MAT.Metal)
+ for _,spec in ipairs({{'Punch bag',-11,-79},{'Weight training',0,-78},{'Agility treadmill',12,-83}}) do
   local anchor=G(spec[1]..'PromptAnchor',V3(2,2,2),spec[2],2,spec[3],PAL.cyan,MAT.Neon); anchor.Transparency=1; anchor.CanCollide=false
   local prompt=Instance.new('ProximityPrompt'); prompt.ActionText='Train'; prompt.ObjectText=spec[1]; prompt.HoldDuration=.15; prompt.MaxActivationDistance=12; prompt.RequiresLineOfSight=false; prompt.Parent=anchor
   prompt.Triggered:Connect(function(plr) OpenStation:FireClient(plr,'Training') end)
  end
- local board=G('LeagueBoard',V3(12,8,.7),0,5,-52,RGB(35,48,56),MAT.Metal)
+ local board=G('LeagueBoard',V3(12,8,.7),0,5,-96,RGB(35,48,56),MAT.Metal)
  local pp=Instance.new('ProximityPrompt'); pp.ActionText='View ranks'; pp.ObjectText='Robot Fight League'; pp.HoldDuration=.15; pp.MaxActivationDistance=14; pp.RequiresLineOfSight=false; pp.Parent=board
  pp.Triggered:Connect(function(plr) OpenStation:FireClient(plr,'League') end)
 end
