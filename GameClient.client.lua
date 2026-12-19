@@ -284,7 +284,7 @@ for i,t in ipairs(tabs) do
  local b=make('TextButton',{Name=t,LayoutOrder=i,Size=UDim2.new(1,0,0,38),BackgroundColor3=T.card,Text='   '..(tabLabels[t] or string.upper(t)),TextColor3=T.sub,Font=FONTB,TextSize=12,TextXAlignment=Enum.TextXAlignment.Left,AutoButtonColor=false,ZIndex=4},nav)
  corner(b,8); make('Frame',{Name='Bar',Size=UDim2.new(0,4,1,-12),Position=UDim2.fromOffset(0,6),BackgroundColor3=T.accent,BorderSizePixel=0,Visible=false,ZIndex=5},b)
  tabButtons[t]=b
- if t=='Admin' then b.Visible=state and state.isOwner==true end
+ if t=='Admin' then b.Visible=(state~=nil and state.isOwner==true) end
  b.MouseEnter:Connect(function() if selected~=t then tween(b,.1,{BackgroundColor3=T.cardHover}) end end)
  b.MouseLeave:Connect(function() if selected~=t then tween(b,.12,{BackgroundColor3=T.card}) end end)
  b.MouseButton1Click:Connect(function() selectTab(t) end)
