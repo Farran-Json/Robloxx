@@ -332,7 +332,7 @@ end)
 
 UIS.InputBegan:Connect(function(input,processed)
  if menuOpen then
-  if input.KeyCode==Enum.KeyCode.Escape then setMenuOpen(false) end
+  if input.KeyCode==Enum.KeyCode.Escape or input.KeyCode==Enum.KeyCode.B then setMenuOpen(false) end
   return
  end
  if processed then return end
