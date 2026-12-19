@@ -13,7 +13,13 @@ local World=workspace
 local Terrain=workspace.Terrain
 local STORE
 pcall(function() STORE=DSS:GetDataStore('RobotScavenger_Rebuild_01') end) -- same store as before: progress is kept
-local UNLIMITED_SUPPLIES=false -- salvage must be recovered and unloaded at the depot
+-- Owner-only resource testing; this switch is session-only and never saved.
+local OWNER_USER_ID
+if game.CreatorType==Enum.CreatorType.User then OWNER_USER_ID=game.CreatorId
+elseif game.CreatorType==Enum.CreatorType.Group then
+ local ok,info=pcall(function() return game:GetService('GroupService'):GetGroupInfoAsync(game.CreatorId) end)
+ if ok and info and info.Owner then OWNER_USER_ID=info.Owner.Id end
+end
 
 -- Hold spawning until the world exists so nobody falls into an unfinished map.
 Players.CharacterAutoLoads=false
@@ -72,7 +78,7 @@ end
 -- One unified palette so every asset in the game belongs to the same world.
 local PAL={
  steel=RGB(74,84,92), darkSteel=RGB(40,46,51), lightSteel=RGB(150,162,170), rust=RGB(118,84,62), hazard=RGB(232,178,44),
- cyan=RGB(64,200,230), crimson=RGB(150,34,42), gold=RGB(222,170,70), ink=RGB(24,28,32), bone=RGB(214,206,190),
+ cyan=RGB(103,151,151), crimson=RGB(132,66,58), gold=RGB(178,145,86), ink=RGB(24,28,32), bone=RGB(214,206,190),
  concrete=RGB(142,140,132), road=RGB(54,56,59), brick=RGB(136,84,68), glass=RGB(34,54,66),
 }
 
@@ -105,14 +111,14 @@ local pack
 ------------------------------------------------------------------------------------------
 do
  for _,c in ipairs(Lighting:GetChildren()) do if string.sub(c.Name,1,3)=='RS_' then c:Destroy() end end
- Lighting.ClockTime=16.9; Lighting.Brightness=2.4; Lighting.GeographicLatitude=38
+ Lighting.ClockTime=16.9; Lighting.Brightness=2.0; Lighting.GeographicLatitude=38
  Lighting.Ambient=RGB(96,100,112); Lighting.OutdoorAmbient=RGB(126,128,140)
  Lighting.ColorShift_Top=RGB(255,222,184); Lighting.ColorShift_Bottom=RGB(0,0,0)
  Lighting.EnvironmentDiffuseScale=.55; Lighting.EnvironmentSpecularScale=.45; Lighting.ExposureCompensation=.1
  Lighting.FogStart=900; Lighting.FogEnd=4200; Lighting.FogColor=RGB(196,184,176)
  local atm=Instance.new('Atmosphere'); atm.Name='RS_Atmosphere'; atm.Density=.3; atm.Offset=.22; atm.Color=RGB(206,192,182); atm.Decay=RGB(124,108,120); atm.Glare=.3; atm.Haze=1.3; atm.Parent=Lighting
- local bloom=Instance.new('BloomEffect'); bloom.Name='RS_Bloom'; bloom.Intensity=.32; bloom.Size=26; bloom.Threshold=.95; bloom.Parent=Lighting
- local cc=Instance.new('ColorCorrectionEffect'); cc.Name='RS_Color'; cc.Saturation=.1; cc.Contrast=.1; cc.Brightness=0; cc.TintColor=RGB(255,247,238); cc.Parent=Lighting
+ local bloom=Instance.new('BloomEffect'); bloom.Name='RS_Bloom'; bloom.Intensity=.12; bloom.Size=18; bloom.Threshold=1.2; bloom.Parent=Lighting
+ local cc=Instance.new('ColorCorrectionEffect'); cc.Name='RS_Color'; cc.Saturation=-.08; cc.Contrast=.06; cc.Brightness=0; cc.TintColor=RGB(255,247,238); cc.Parent=Lighting
  local rays=Instance.new('SunRaysEffect'); rays.Name='RS_Rays'; rays.Intensity=.1; rays.Spread=.8; rays.Parent=Lighting
 end
 
@@ -279,14 +285,14 @@ function Prop.streetLight(parent,cf,signal)
  cylY(parent,'LampBase',.8,1.9,cf*CF(0,.4,0),PAL.steel,MAT.Metal)
  part(parent,'LampArm',V3(6.4,.4,.4),cf*CF(3,20.4,0),PAL.darkSteel,MAT.Metal)
  part(parent,'LampHead',V3(3.2,.5,1.5),cf*CF(5.6,20.1,0),PAL.darkSteel,MAT.Metal)
- local lamp=part(parent,'LampGlow',V3(2.6,.16,1.1),cf*CF(5.6,19.78,0),RGB(255,226,170),MAT.Neon); lamp.CanCollide=false
+ local lamp=part(parent,'LampGlow',V3(2.6,.16,1.1),cf*CF(5.6,19.78,0),RGB(255,226,170),MAT.SmoothPlastic); lamp.CanCollide=false
  lampCounter+=1; if lampCounter%3==1 then glow(lamp,RGB(255,214,160),.9,34) end
  if signal then
   part(parent,'SignalArm',V3(.35,.35,9),cf*CF(1.6,16.2,4.5),PAL.darkSteel,MAT.Metal)
   local box=part(parent,'SignalBox',V3(1.1,3.2,1.1),cf*CF(1.6,15.4,8.6),PAL.ink,MAT.Metal)
-  deco(parent,'SignalRed',V3(.7,.7,.15),cf*CF(1.6,16.4,8.04),RGB(120,30,30),MAT.Neon)
-  deco(parent,'SignalAmber',V3(.7,.7,.15),cf*CF(1.6,15.4,8.04),RGB(120,90,20),MAT.Neon)
-  deco(parent,'SignalGreen',V3(.7,.7,.15),cf*CF(1.6,14.4,8.04),RGB(60,220,120),MAT.Neon)
+  deco(parent,'SignalRed',V3(.7,.7,.15),cf*CF(1.6,16.4,8.04),RGB(120,30,30),MAT.SmoothPlastic)
+  deco(parent,'SignalAmber',V3(.7,.7,.15),cf*CF(1.6,15.4,8.04),RGB(120,90,20),MAT.SmoothPlastic)
+  deco(parent,'SignalGreen',V3(.7,.7,.15),cf*CF(1.6,14.4,8.04),RGB(60,220,120),MAT.SmoothPlastic)
  end
  return pole
 end
@@ -370,7 +376,7 @@ function Prop.billboard(parent,cf,text,color)
  cylY(parent,'BoardPost',10,1,cf*CF(-8,5,0),PAL.darkSteel,MAT.Metal); cylY(parent,'BoardPost',10,1,cf*CF(8,5,0),PAL.darkSteel,MAT.Metal)
  local board=part(parent,'Billboard',V3(22,8,.8),cf*CF(0,13,0),PAL.ink,MAT.Metal)
  label(board,Enum.NormalId.Back,text,color or PAL.cyan,Enum.Font.GothamBlack); label(board,Enum.NormalId.Front,text,color or PAL.cyan,Enum.Font.GothamBlack)
- local tube=deco(parent,'BillboardNeon',V3(22.6,.3,1),cf*CF(0,17.3,0),color or PAL.cyan,MAT.Neon)
+ local tube=deco(parent,'BillboardNeon',V3(22.6,.3,1),cf*CF(0,17.3,0),color or PAL.cyan,MAT.SmoothPlastic)
  glow(tube,color or PAL.cyan,.8,26)
 end
 function Prop.scrapPile(parent,pos,scale)
@@ -394,8 +400,8 @@ local function buildCar(m,cf,color,wreck)
  for _,p in ipairs({{2.7,-2.7},{2.7,2.7},{-3.5,-2.7},{-3.5,2.7}}) do C('CabinPillar',V3(.5,2.4,.5),p[1],4.6,p[2],PAL.ink,MAT.Metal).CanCollide=false end
  C('FrontBumper',V3(.7,.8,6.8),7.4,1.8,0,PAL.darkSteel,MAT.Metal); C('RearBumper',V3(.7,.8,6.8),-7.4,1.8,0,PAL.darkSteel,MAT.Metal)
  for _,z in ipairs({-2,2}) do
-  deco(m,'Headlight',V3(.3,.7,1.2),cf*CF(7.2,2.9,z),wreck and RGB(90,88,80) or RGB(255,236,190),wreck and MAT.Glass or MAT.Neon)
-  deco(m,'Taillight',V3(.3,.6,1.1),cf*CF(-7.2,3,z),RGB(170,34,34),MAT.Neon)
+  deco(m,'Headlight',V3(.3,.7,1.2),cf*CF(7.2,2.9,z),wreck and RGB(90,88,80) or RGB(255,236,190),wreck and MAT.Glass or MAT.SmoothPlastic)
+  deco(m,'Taillight',V3(.3,.6,1.1),cf*CF(-7.2,3,z),RGB(170,34,34),MAT.SmoothPlastic)
  end
  for _,p in ipairs({{4.6,-3.3},{4.6,3.3},{-4.6,-3.3},{-4.6,3.3}}) do
   local d=wreck and 2.5 or 3
@@ -485,7 +491,7 @@ local function furnish(m,frame,kind,k,fh,X,Z)
    P('Desk',V3(7,.4,3.2),x,fy+2.8,-Z+8,RGB(96,78,58),MAT.Wood)
    P('DeskBody',V3(6.6,2.6,2.8),x,fy+1.3,-Z+8,RGB(74,66,58),MAT.Wood)
    deco(m,'Monitor',V3(2.4,1.6,.2),frame*CF(x,fy+4.2,-Z+8.4),PAL.ink,MAT.Metal)
-   deco(m,'MonitorScreen',V3(2.1,1.3,.1),frame*CF(x,fy+4.2,-Z+8.28),PAL.cyan,MAT.Neon)
+   deco(m,'MonitorScreen',V3(2.1,1.3,.1),frame*CF(x,fy+4.2,-Z+8.28),PAL.cyan,MAT.SmoothPlastic)
    P('OfficeChair',V3(1.8,2.2,1.8),x,fy+1.1,-Z+11,PAL.ink,MAT.Fabric)
   end
   for i=0,2 do P('FilingCabinet',V3(3,6,2.4),bx1-1.6-i*3.2,fy+3,-Z+1.4,RGB(88,100,106),MAT.Metal) end
@@ -532,18 +538,18 @@ local function furnish(m,frame,kind,k,fh,X,Z)
   for i=0,3 do
    local x=bx0+5+i*7
    P('ArcadeCabinet',V3(3.8,6.8,3.2),x,fy+3.4,-Z+7,RGB(38,34,54),MAT.Metal)
-   deco(m,'ArcadeScreen',V3(2.7,2.6,.18),frame*CF(x,fy+5.1,-Z+5.34),pick({RGB(255,70,190),PAL.cyan,RGB(255,190,70)}),MAT.Neon)
+   deco(m,'ArcadeScreen',V3(2.7,2.6,.18),frame*CF(x,fy+5.1,-Z+5.34),pick({RGB(255,70,190),PAL.cyan,RGB(255,190,70)}),MAT.SmoothPlastic)
    P('ArcadeControlDeck',V3(3.4,.5,1.2),x,fy+3.1,-Z+5,RGB(70,62,82),MAT.Metal)
-   for j=1,2 do ball(m,'ArcadeButton',.28,frame*CF(x-.45+j*.65,fy+3.42,-Z+4.7),PAL.gold,MAT.Neon) end
+   for j=1,2 do ball(m,'ArcadeButton',.28,frame*CF(x-.45+j*.65,fy+3.42,-Z+4.7),PAL.gold,MAT.SmoothPlastic) end
   end
   for i=0,2 do
    local x=bx0+5+i*8
    P('RacingArcade',V3(5,5.8,7),x,fy+2.9,Z-15,RGB(42,54,68),MAT.Metal)
-   deco(m,'RacingScreen',V3(3.6,2.2,.2),frame*CF(x,fy+5,Z-18.55),PAL.cyan,MAT.Neon)
+   deco(m,'RacingScreen',V3(3.6,2.2,.2),frame*CF(x,fy+5,Z-18.55),PAL.cyan,MAT.SmoothPlastic)
    P('RacingSeat',V3(3.2,2,3.2),x,fy+1,Z-11,RGB(110,36,48),MAT.Fabric)
   end
   P('PrizeCounter',V3(12,3.2,3.2),mid,fy+1.6,Z-4,RGB(76,54,92),MAT.Metal)
-  deco(m,'PrizeDisplay',V3(11,3,.5),frame*CF(mid,fy+4,Z-4),RGB(255,110,210),MAT.Neon)
+  deco(m,'PrizeDisplay',V3(11,3,.5),frame*CF(mid,fy+4,Z-4),RGB(255,110,210),MAT.SmoothPlastic)
   P('ArcadeSofa',V3(8,2,3),mid,fy+1,Z+1,RGB(70,62,88),MAT.Fabric)
  elseif kind=='Hospital' then
   -- Clinical ward: reception, beds, privacy screens, monitors and medical cabinets.
@@ -556,11 +562,11 @@ local function furnish(m,frame,kind,k,fh,X,Z)
    P('HospitalPillow',V3(3.4,.45,1.4),x,fy+2,-Z+6.2,RGB(245,246,240),MAT.Fabric)
    P('BedsideCabinet',V3(2.2,3,2.2),x+3.3,fy+1.5,-Z+7,RGB(210,218,214),MAT.Metal)
    P('MedicalPrivacyScreen',V3(.18,6,8),x-3.1,fy+3,-Z+9,RGB(150,190,184),MAT.Fabric).Transparency=.18
-   deco(m,'PatientMonitor',V3(2.4,2,.25),frame*CF(x,fy+5.1,-Z+4.6),PAL.cyan,MAT.Neon)
+   deco(m,'PatientMonitor',V3(2.4,2,.25),frame*CF(x,fy+5.1,-Z+4.6),PAL.cyan,MAT.SmoothPlastic)
   end
   for i=0,3 do
    P('MedicalCabinet',V3(3.2,7,2),bx1-2,fy+3.5,-Z+2+i*5,RGB(218,226,220),MAT.Metal)
-   deco(m,'MedicalCabinetCross',V3(.9,2.4,.12),frame*CF(bx1-2,fy+4,-Z+.9+i*5),RGB(190,48,54),MAT.Neon)
+   deco(m,'MedicalCabinetCross',V3(.9,2.4,.12),frame*CF(bx1-2,fy+4,-Z+.9+i*5),RGB(190,48,54),MAT.SmoothPlastic)
   end
   P('TriageDesk',V3(8,3,3),mid,fy+1.5,Z-2,RGB(224,230,226),MAT.Metal)
  elseif kind=='Shop' then
@@ -585,7 +591,7 @@ local function furnish(m,frame,kind,k,fh,X,Z)
    for g=0,3 do deco(m,'RackCrate',V3(3.4,2.6,1.8),frame*CF(mid-6+g*4,fy+2.4+(i%2)*3.4,-Z+4+i*8),RGB(120,90,58),MAT.Wood) end
   end
   P('FloorConsole',V3(4,3.6,2),mid,fy+1.8,Z-12,PAL.darkSteel,MAT.Metal)
-  deco(m,'ConsoleScreen',V3(3.2,1.6,.15),frame*CF(mid,fy+3.6,Z-12.95),PAL.cyan,MAT.Neon)
+  deco(m,'ConsoleScreen',V3(3.2,1.6,.15),frame*CF(mid,fy+3.6,Z-12.95),PAL.cyan,MAT.SmoothPlastic)
  end
 end
 
@@ -629,7 +635,7 @@ function Build.building(parent,frame,s)
   TweenService:Create(hIn,ti,{CFrame=target*CF(leafW/2-1.2,-.4,-.5)}):Play()
  end)
  -- entrance lamp
- local lamp=D('EntranceLamp',V3(2.4,.4,.8),0,DH+.55,d/2+.5,RGB(255,226,170),MAT.Neon); glow(lamp,RGB(255,214,160),.8,24)
+ local lamp=D('EntranceLamp',V3(2.4,.4,.8),0,DH+.55,d/2+.5,RGB(255,226,170),MAT.SmoothPlastic); glow(lamp,RGB(255,214,160),.8,24)
  -- stairs & floors -----------------------------------------------------------------------
  local steps=math.ceil(fh/1.05); local rise=fh/steps; local run=2.0; local stairLen=steps*run; local sw=6.4
  local function slab(y,x0,x1,z0,z1,name)
@@ -662,7 +668,7 @@ function Build.building(parent,frame,s)
  -- rooms: furniture, lamps, lockers
  for k=0,access-1 do
   furnish(m,frame,s.kind,k,fh,X,Z)
-  local lp=D('CeilingLamp',V3(6,.3,1.6),0,k*fh+fh-1.2,0,RGB(255,240,210),MAT.Neon); glow(lp,RGB(255,236,200),.7,30)
+  local lp=D('CeilingLamp',V3(6,.3,1.6),0,k*fh+fh-1.2,0,RGB(255,240,210),MAT.SmoothPlastic); glow(lp,RGB(255,236,200),.7,30)
   searchable(m,s.kind..' storage locker',frame*CF(DW/2+4.8,k*fh+.3,Z-1.7)*ANG(0,PI,0),'Locker')
   searchable(m,s.kind..' interior supply crate',frame*CF(-X+5,k*fh+.3,Z-5)*ANG(0,RAD(90),0),'Crate')
   searchable(m,s.kind..' workshop toolbox',frame*CF(X-5,k*fh+.3,-Z+5)*ANG(0,RAD(-90),0),'Crate')
@@ -671,7 +677,7 @@ function Build.building(parent,frame,s)
  local bw=s.bay or 9.5; local ww,wh=s.winW or 5.4,5.6
  local nF=math.max(1,math.floor((w-4)/bw)); local nS=math.max(1,math.floor((d-4)/bw))
  local function pane(x,y,z,sx,sz,lit)
-  local p=part(m,'Window',V3(sx,wh,sz),frame*CF(x,y,z),lit and RGB(255,214,150) or PAL.glass,lit and MAT.Neon or MAT.Glass)
+  local p=part(m,'Window',V3(sx,wh,sz),frame*CF(x,y,z),lit and RGB(255,214,150) or PAL.glass,lit and MAT.SmoothPlastic or MAT.Glass)
   p.CanCollide=false; p.CastShadow=false; if not lit then p.Transparency=.25 end
  end
  for k=0,floors-1 do
@@ -722,7 +728,7 @@ function Build.building(parent,frame,s)
  elseif roof=='crown' then
   P('CrownTier',V3(w*.62,fh*.8,d*.62),0,ry+fh*.4,0,trim,wmat)
   P('CrownCap',V3(w*.68,1,d*.68),0,ry+fh*.8+.5,0,PAL.gold,MAT.Metal)
-  for _,sx in ipairs({-1,1}) do D('CrownWindow',V3(.3,fh*.5,d*.4),sx*(w*.31+.2),ry+fh*.4,0,RGB(255,214,150),MAT.Neon) end
+  for _,sx in ipairs({-1,1}) do D('CrownWindow',V3(.3,fh*.5,d*.4),sx*(w*.31+.2),ry+fh*.4,0,RGB(255,214,150),MAT.SmoothPlastic) end
  elseif roof=='sign' then
   local b=part(m,'RoofSign',V3(w*.7,6,.8),frame*CF(0,ry+5,d/2-3),PAL.ink,MAT.Metal)
   label(b,Enum.NormalId.Back,s.name,s.signColor or PAL.cyan,Enum.Font.GothamBlack)
@@ -732,7 +738,7 @@ function Build.building(parent,frame,s)
  local sgW=math.min(w*.62,32)
  local sign=part(m,'BusinessSign',V3(sgW,2.4,.6),frame*CF(0,DH+1.5+.3,d/2+.5),PAL.ink,MAT.Metal)
  label(sign,Enum.NormalId.Back,s.name,s.signColor or RGB(236,214,160),Enum.Font.GothamBold)
- D('SignNeon',V3(sgW+.4,.2,.9),0,DH+.2+.3-.05,d/2+.55,s.signColor or RGB(236,214,160),MAT.Neon)
+ D('SignNeon',V3(sgW+.4,.2,.9),0,DH+.2+.3-.05,d/2+.55,s.signColor or RGB(236,214,160),MAT.SmoothPlastic)
  return m
 end
 
@@ -948,7 +954,7 @@ local function station(name,pos,color,tab)
  for _,lx in ipairs({-9.5,9.5}) do C('BenchLeg',V3(1,1.6,1),lx,.8,5.4,PAL.darkSteel,MAT.Metal) end
  local screen=C('ControlTerminal',V3(6.4,5,.8),0,6.7,-4.6,color,MAT.Metal)
  local g=C('DisplayGlass',V3(5.6,3.8,.12),0,6.8,-5.06,RGB(24,60,70),MAT.Glass); g.CanCollide=false; g.Transparency=.15
- local scr=C('DisplayGlow',V3(5.2,3.4,.1),0,6.8,-5.2,color,MAT.Neon); scr.CanCollide=false; scr.Transparency=.55
+ local scr=C('DisplayGlow',V3(5.2,3.4,.1),0,6.8,-5.2,color,MAT.SmoothPlastic); scr.CanCollide=false; scr.Transparency=.55
  C('TerminalStand',V3(1.4,2.6,1.2),0,3.9+0,-4.6,PAL.darkSteel,MAT.Metal)
  glow(screen,color,1.4,20)
  for i,bx in ipairs({-7,7}) do
@@ -994,7 +1000,7 @@ do
  G('GymEntrancePostL',V3(1.2,12,1.2),-20,6,-44, PAL.steel,MAT.Metal); G('GymEntrancePostR',V3(1.2,12,1.2),20,6,-44,PAL.steel,MAT.Metal)
  G('GymSign',V3(18,3,.4),0,9.5,-77.3,RGB(35,48,56),MAT.Metal)
  label(gym:FindFirstChild('GymSign'),Enum.NormalId.Back,'ROBOT TRAINING GYM',PAL.cyan,Enum.Font.GothamBlack)
- local sign=G('GymSignGlow',V3(16,2,.15),0,9.5,-77.55,PAL.cyan,MAT.Neon); sign.CanCollide=false
+ local sign=G('GymSignGlow',V3(16,2,.15),0,9.5,-77.55,PAL.cyan,MAT.SmoothPlastic); sign.CanCollide=false
  G('PunchBagChain',V3(.25,3,.25),-11,10,-58,PAL.lightSteel,MAT.Metal)
  G('PunchBag',V3(2.8,6,2.8),-11,6.5,-58,RGB(150,42,48),MAT.Fabric)
  G('PunchBagBase',V3(5,.25,5),-11,.5,-58,RGB(82,86,90),MAT.Rubber)
@@ -1007,7 +1013,7 @@ do
  G('TreadmillBelt',V3(7,.15,11),12,1.45,-62,RGB(18,22,26),MAT.Rubber)
  G('TreadmillConsole',V3(7,5,.6),12,4,-55,PAL.darkSteel,MAT.Metal)
  for _,spec in ipairs({{'Punch bag',-11,-58},{'Weight training',0,-57},{'Agility treadmill',12,-62}}) do
-  local anchor=G(spec[1]..'PromptAnchor',V3(2,2,2),spec[2],2,spec[3],PAL.cyan,MAT.Neon); anchor.Transparency=1; anchor.CanCollide=false
+  local anchor=G(spec[1]..'PromptAnchor',V3(2,2,2),spec[2],2,spec[3],PAL.cyan,MAT.SmoothPlastic); anchor.Transparency=1; anchor.CanCollide=false
   local prompt=Instance.new('ProximityPrompt'); prompt.ActionText='Train'; prompt.ObjectText=spec[1]; prompt.HoldDuration=.15; prompt.MaxActivationDistance=12; prompt.RequiresLineOfSight=false; prompt.Parent=anchor
   prompt.Triggered:Connect(function(plr) OpenStation:FireClient(plr,'Training') end)
  end
@@ -1030,10 +1036,10 @@ do
  for _,sx in ipairs({-1,1}) do deco(garage,'GarageHazard',V3(1.7,13,.3),CF(gx+sx*16.2,Y0+6.5,gz+11.2),PAL.hazard,MAT.SmoothPlastic) end
  local sign=part(garage,'GarageSign',V3(22,3.2,.6),CF(gx,Y0+14.6,gz+11.9),PAL.ink,MAT.Metal)
  label(sign,Enum.NormalId.Back,'SCRAPYARD GARAGE',PAL.hazard,Enum.Font.GothamBlack)
- local neon=deco(garage,'GarageNeon',V3(22.6,.25,.9),CF(gx,Y0+12.8,gz+11.9),PAL.hazard,MAT.Neon); glow(neon,PAL.hazard,.8,28)
+ local neon=deco(garage,'GarageNeon',V3(22.6,.25,.9),CF(gx,Y0+12.8,gz+11.9),PAL.hazard,MAT.SmoothPlastic); glow(neon,PAL.hazard,.8,28)
  for _,x in ipairs({-12,12}) do part(garage,'ToolChest',V3(4,3.4,2),CF(gx+x,Y0+1.7,gz-9.4),RGB(168,56,44),MAT.Metal) end
  part(garage,'PartsShelf',V3(10,7,1.2),CF(gx,Y0+3.5,gz-10.2),PAL.darkSteel,MAT.Metal)
- local ll=deco(garage,'GarageLamp',V3(8,.3,1.6),CF(gx,Y0+14.6-3.2,gz),RGB(255,236,200),MAT.Neon); glow(ll,RGB(255,232,196),.9,34)
+ local ll=deco(garage,'GarageLamp',V3(8,.3,1.6),CF(gx,Y0+14.6-3.2,gz),RGB(255,236,200),MAT.SmoothPlastic); glow(ll,RGB(255,232,196),.9,34)
  local bikePrompt=Instance.new('ProximityPrompt'); bikePrompt.ActionText='Browse transport'; bikePrompt.ObjectText='Scrapyard Garage'; bikePrompt.MaxActivationDistance=16; bikePrompt.RequiresLineOfSight=false; bikePrompt.Parent=sign
  bikePrompt.Triggered:Connect(function(plr) OpenGarage:FireClient(plr) end)
 end
@@ -1042,13 +1048,13 @@ end
 Prop.container(yard,CF(-82,Y0,-8),RGB(168,66,50)); Prop.container(yard,CF(82,Y0,-8),RGB(48,94,128))
 Prop.scrapPile(yard,V3(-82,Y0,30),.8); Prop.scrapPile(yard,V3(82,Y0,30),.8)
 do
- local core=deco(yard,'ArrivalBeaconCore',V3(5,1,5),CF(0,Y0+5.5,48),PAL.cyan,MAT.Neon); glow(core,PAL.cyan,1.4,26)
+ local core=deco(yard,'ArrivalBeaconCore',V3(5,1,5),CF(0,Y0+5.5,48),PAL.cyan,MAT.SmoothPlastic); glow(core,PAL.cyan,1.4,26)
  local sign=part(yard,'ArrivalSign',V3(24,4,.6),CF(0,Y0+9,48),PAL.darkSteel,MAT.Metal); label(sign,Enum.NormalId.Back,'SCRAPYARD  /  HOME',PAL.gold,Enum.Font.GothamBlack)
 
 end
 -- Depot kiosk
 local depot=part(yard,'DepotKiosk',V3(8,7,2),CF(0,Y0+3.5,82),PAL.darkSteel,MAT.Metal)
-local depotScreen=deco(yard,'DepotScreen',V3(6,4,.2),CF(0,Y0+4,80.85),PAL.cyan,MAT.Neon); glow(depotScreen,PAL.cyan,1.1,18)
+local depotScreen=deco(yard,'DepotScreen',V3(6,4,.2),CF(0,Y0+4,80.85),PAL.cyan,MAT.SmoothPlastic); glow(depotScreen,PAL.cyan,1.1,18)
 label(depotScreen,Enum.NormalId.Front,'DEPOT • UNLOAD',Color3.new(1,1,1),Enum.Font.GothamBlack)
 local depotPrompt=Instance.new('ProximityPrompt'); depotPrompt.ActionText='Unload'; depotPrompt.ObjectText='Scrapyard Depot'; depotPrompt.HoldDuration=.2; depotPrompt.MaxActivationDistance=14; depotPrompt.RequiresLineOfSight=false; depotPrompt.Parent=depot
 depotPrompt.Triggered:Connect(function(plr) local d=playerData[plr]; if d then d.materials=d.materials or {}; for k,v in pairs(d.carriedMaterials or {}) do d.materials[k]=(d.materials[k] or 0)+v end; d.carriedMaterials={}; d.carriedUnits=0; Notify:FireClient(plr,'SALVAGE STORED • depot inventory updated'); send(plr) end end)
@@ -1057,7 +1063,7 @@ local spawnPads={}
 for i,x in ipairs({-14,0,14}) do
  local sp=Instance.new('SpawnLocation'); sp.Name='CitySpawn_'..i; sp.Size=V3(9,.4,9); sp.CFrame=CF(x,Y0+.2,38); sp.Anchored=true; sp.Neutral=true; sp.CanCollide=true
  sp.Material=MAT.DiamondPlate; sp.Color=PAL.darkSteel; sp.TopSurface=Enum.SurfaceType.Smooth; sp.Parent=map
- local ring=deco(map,'SpawnRing',V3(7,.1,7),CF(x,Y0+.5,38),PAL.cyan,MAT.Neon); ring.Transparency=.5
+ local ring=deco(map,'SpawnRing',V3(7,.1,7),CF(x,Y0+.5,38),PAL.cyan,MAT.SmoothPlastic); ring.Transparency=.5
  spawnPads[i]=sp
 end
 
@@ -1076,7 +1082,7 @@ local function rebuildSharedBase(level)
   for _,sp in ipairs({{-28,-2},{28,-2},{-28,27},{28,27}}) do
    part(m,'CanopyRoof',V3(30,1,19),CF(sp[1],Y0+17,sp[2]),PAL.darkSteel,MAT.Metal)
    for _,o in ipairs({{-14,-9},{14,-9},{-14,9},{14,9}}) do part(m,'CanopyPost',V3(1,17,1),CF(sp[1]+o[1],Y0+8.5,sp[2]+o[2]),PAL.steel,MAT.Metal) end
-   local f=deco(m,'CanopyLight',V3(14,.3,1.4),CF(sp[1],Y0+16.3,sp[2]),RGB(255,244,220),MAT.Neon); glow(f,RGB(255,240,210),.9,30)
+   local f=deco(m,'CanopyLight',V3(14,.3,1.4),CF(sp[1],Y0+16.3,sp[2]),RGB(255,244,220),MAT.SmoothPlastic); glow(f,RGB(255,240,210),.9,30)
   end
  end
  if level>=3 then -- gantry crane and chimneys
@@ -1108,10 +1114,10 @@ local function rebuildSharedBase(level)
   part(m,'ArchBeam',V3(34,3.5,3.4),CF(0,Y0+26,72),PAL.darkSteel,MAT.Metal)
   local sign=part(m,'WarehouseSign',V3(28,3,.6),CF(0,Y0+26,70.2),PAL.ink,MAT.Metal)
   label(sign,Enum.NormalId.Back,'ROBOT WAREHOUSE',PAL.cyan,Enum.Font.GothamBlack)
-  local tube=deco(m,'ArchNeon',V3(29,.3,.9),CF(0,Y0+24,70.2),PAL.cyan,MAT.Neon); glow(tube,PAL.cyan,1.4,50)
+  local tube=deco(m,'ArchNeon',V3(29,.3,.9),CF(0,Y0+24,70.2),PAL.cyan,MAT.SmoothPlastic); glow(tube,PAL.cyan,1.4,50)
   for _,sx in ipairs({-39,39}) do
    cylY(m,'FloodTower',30,1.4,CF(sx,Y0+15,39),PAL.steel,MAT.Metal)
-   local fl=deco(m,'FloodLamp',V3(5,2,1.4),CF(sx,Y0+30.5,39),RGB(255,250,235),MAT.Neon); glow(fl,RGB(255,248,230),1.2,60)
+   local fl=deco(m,'FloodLamp',V3(5,2,1.4),CF(sx,Y0+30.5,39),RGB(255,250,235),MAT.SmoothPlastic); glow(fl,RGB(255,248,230),1.2,60)
   end
  end
  BUILDING=wasBuilding
@@ -1133,7 +1139,7 @@ local function facility(name)
  local m=Build.building(biomeFolder,frame,s); m.Name=f.name
  -- accent light strip along the facade and loading apron props
  local fw=f.size.X
- local strip=deco(m,'FacadeStrip',V3(fw-8,.6,.6),frame*CF(0,f.size.Y*.62,f.size.Z/2+1),pal.accent,MAT.Neon); glow(strip,pal.accent,.8,40)
+ local strip=deco(m,'FacadeStrip',V3(fw-8,.6,.6),frame*CF(0,f.size.Y*.62,f.size.Z/2+1),pal.accent,MAT.SmoothPlastic); glow(strip,pal.accent,.8,40)
  for i=-1,1,2 do
   cylY(m,'FacilityStack',f.size.Y*.9,6,frame*CF(i*fw*.3,f.size.Y+f.size.Y*.45,-f.size.Z*.2),PAL.darkSteel,MAT.Metal)
   local sm=Instance.new('ParticleEmitter'); sm.Rate=5; sm.Lifetime=NumberRange.new(7,10); sm.Speed=NumberRange.new(4,6); sm.Size=NumberSequence.new(6,18); sm.Transparency=NumberSequence.new(.45,1); sm.Color=ColorSequence.new(name=='Fire' and RGB(90,70,66) or RGB(190,190,190)); sm.EmissionDirection=Enum.NormalId.Top
@@ -1263,7 +1269,7 @@ local function addLoot(biome,pos,amount)
   piece('CircuitBoard',V3(2.6,.25,2),V3(0,.45,0),RGB(35,89,65),MAT.SmoothPlastic)
   for x=-1,1 do for z=-1,1 do piece('Capacitor',V3(.42,.3,.42),V3(x*.75,.72,z*.55),PAL.ink) end end
   piece('CPU',V3(1,.3,1),V3(0,.85,0),item=='Rare Processor' and PAL.gold or metal,MAT.Metal)
-  piece('CPUCore',V3(.55,.12,.55),V3(0,1.04,0),PAL.cyan,MAT.Neon)
+  piece('CPUCore',V3(.55,.12,.55),V3(0,1.04,0),PAL.cyan,MAT.SmoothPlastic)
  elseif item=='Battery' or item=='Power Cell' then
   piece('BatteryCanister',V3(1.4,2.4,1.4),V3(0,1.2,0),RGB(69,91,73),MAT.Metal)
   piece('PositiveTerminal',V3(.45,.2,.45),V3(0,2.5,0),metal)
@@ -1366,16 +1372,16 @@ local function buildRobot(model,styleName,solid)
  if st.banner then
   A('Body','BannerPole',.25,8.5,.25,1.4,3.6,2.1,trim)
   A('Body','BannerCloth',.12,5.6,2.8,1.4,4.6,3.6,pri,MAT.Fabric)
-  A('Body','BannerEmblem',.14,1.6,1.6,1.4,5.2,3.6,trim,MAT.Neon)
+  A('Body','BannerEmblem',.14,1.6,1.6,1.4,5.2,3.6,trim,MAT.SmoothPlastic)
  end
  if st.cape then A('Cape','Cloak',4.2,6.4,.3,0,-.9,1.9,sec,MAT.Fabric,ANG(RAD(4),0,0)); A('Cape','CloakTrim',4.3,.4,.34,0,1.9,1.9,trim,MAT.Fabric) end
  -- head ----------------------------------------------------------------------------------
  A('Head','Neck',1.2,.9,1.2,0,2.7,0,sec)
  A('Head','Head',2.6,2.4,2.6,0,3.95,0,sec)
- A('Head','EyeSlit',2.1,.4,.2,0,4.1,-1.35,gl,MAT.Neon)
+ A('Head','EyeSlit',2.1,.4,.2,0,4.1,-1.35,gl,MAT.SmoothPlastic)
  local h=st.head
  if h=='dome' then
-  Orb('Head','DomeCap',3.1,0,4.2,0,pri); A('Head','Antenna',.2,1.8,.2,.8,6.2,0,trim); Orb('Head','AntennaTip',.5,.8,7.2,0,gl,MAT.Neon)
+  Orb('Head','DomeCap',3.1,0,4.2,0,pri); A('Head','Antenna',.2,1.8,.2,.8,6.2,0,trim); Orb('Head','AntennaTip',.5,.8,7.2,0,gl,MAT.SmoothPlastic)
  elseif h=='visor' then
   A('Head','Helmet',3,1.2,3,0,5.2,0,pri); A('Head','VisorBrim',3.2,.4,1,0,4.9,-1.6,trim); A('Head','HeadFinL',.3,1.8,1.8,-1.6,5.2,.4,trim); A('Head','HeadFinR',.3,1.8,1.8,1.6,5.2,.4,trim)
  else -- kabuto family
@@ -1383,7 +1389,7 @@ local function buildRobot(model,styleName,solid)
   A('Head','KabutoBrow',3.3,.4,1,0,4.9,-1.65,trim)
   A('Head','Shikoro',3.7,1.5,.5,0,3.7,1.7,pri,nil,ANG(RAD(-18),0,0))
   A('Head','FukigaeshiL',.5,1.9,1.8,-1.95,4.5,-.3,pri,nil,ANG(0,0,RAD(24))); A('Head','FukigaeshiR',.5,1.9,1.8,1.95,4.5,-.3,pri,nil,ANG(0,0,RAD(-24)))
-  A('Head','Mempo',2.3,1.2,.55,0,3.35,-1.45,pri); A('Head','MempoGrille',1.4,.18,.2,0,3.2,-1.78,trim,MAT.Neon)
+  A('Head','Mempo',2.3,1.2,.55,0,3.35,-1.45,pri); A('Head','MempoGrille',1.4,.18,.2,0,3.2,-1.78,trim,MAT.SmoothPlastic)
   if h=='kabuto' then
    A('Head','MaedateL',.3,2.6,.5,-.6,6.5,-1,trim,nil,ANG(0,0,RAD(24))); A('Head','MaedateR',.3,2.6,.5,.6,6.5,-1,trim,nil,ANG(0,0,RAD(-24)))
   elseif h=='crest' then
@@ -1423,7 +1429,7 @@ local function buildRobot(model,styleName,solid)
   local x=side*2.9
   A(g,'KatanaGrip',.5,.5,1.7,x,-3.9,.1,PAL.ink); A(g,'KatanaPommel',.62,.62,.2,x,-3.9,.95,trim)
   Cyl(g,'KatanaTsuba',.2,1.7,x,-3.9,-.8,trim)
-  A(g,'KatanaBlade',.2,.55,6.4,x,-3.65,-4.1,RGB(214,230,238),MAT.Metal,ANG(RAD(9),0,0)); A(g,'KatanaEdge',.06,.1,6.2,x,-3.9,-4.1,RGB(255,255,255),MAT.Neon,ANG(RAD(9),0,0))
+  A(g,'KatanaBlade',.2,.55,6.4,x,-3.65,-4.1,RGB(214,230,238),MAT.Metal,ANG(RAD(9),0,0)); A(g,'KatanaEdge',.06,.1,6.2,x,-3.9,-4.1,RGB(255,255,255),MAT.SmoothPlastic,ANG(RAD(9),0,0))
  end
  if w=='katana' then katana('ArmR',1) elseif w=='twin' then katana('ArmR',1); katana('ArmL',-1)
  elseif w=='yari' then
@@ -1436,11 +1442,11 @@ local function buildRobot(model,styleName,solid)
  elseif w=='claws' then
   for _,side in ipairs({-1,1}) do for i=-1,1 do A((side<0) and 'ArmL' or 'ArmR','Claw',.22,.22,1.4,side*2.9+i*.4,-4.4,-1,PAL.lightSteel) end end
  elseif w=='shield' then
-  A('ArmL','ShieldPlate',.5,4.8,3.6,-4.4,-1.8,-1,pri); A('ArmL','ShieldRim',.6,5,.4,-4.4,-1.8,-2.9,trim); A('ArmL','ShieldEmblem',.2,1.6,1.6,-4.7,-1.8,-1,gl,MAT.Neon)
+  A('ArmL','ShieldPlate',.5,4.8,3.6,-4.4,-1.8,-1,pri); A('ArmL','ShieldRim',.6,5,.4,-4.4,-1.8,-2.9,trim); A('ArmL','ShieldEmblem',.2,1.6,1.6,-4.7,-1.8,-1,gl,MAT.SmoothPlastic)
  elseif w=='blades' then
   for _,side in ipairs({-1,1}) do A((side<0) and 'ArmL' or 'ArmR','ArmBlade',.22,.7,5,side*2.9,-2.6,-3.4,RGB(230,240,244),MAT.Metal) end
  elseif w=='cannon' then
-  A('ArmR','CannonBody',2,2,3.6,2.9,-2.6,-2.4,sec); Cyl('ArmR','CannonBarrel',3.2,1.2,2.9,-2.6,-5.8,PAL.darkSteel); Cyl('ArmR','CannonGlow',.3,.9,2.9,-2.6,-7.5,gl,MAT.Neon)
+  A('ArmR','CannonBody',2,2,3.6,2.9,-2.6,-2.4,sec); Cyl('ArmR','CannonBarrel',3.2,1.2,2.9,-2.6,-5.8,PAL.darkSteel); Cyl('ArmR','CannonGlow',.3,.9,2.9,-2.6,-7.5,gl,MAT.SmoothPlastic)
  end
  return rig,root
 end
@@ -1713,7 +1719,7 @@ local function spawnBike(plr,kind)
  for _,gx in ipairs({-1.65,1.65}) do welded('Grip',V3(.55,.38,.38),V3(gx,2.15,-1.95),PAL.ink,MAT.Rubber) end
  welded('FrameTop',V3(.3,.3,3.7),V3(0,.85,-.1),body,MAT.Metal)
  welded('FrameDown',V3(.3,.3,2.7),V3(0,.1,-.75),body,MAT.Metal,nil,ANG(RAD(-24),0,0))
- welded('Headlight',V3(.65,.65,.45),V3(0,1.65,-2.55),RGB(255,240,200),MAT.Neon)
+ welded('Headlight',V3(.65,.65,.45),V3(0,1.65,-2.55),RGB(255,240,200),MAT.SmoothPlastic)
  if moto then
   welded('EngineBlock',V3(1.45,1.25,1.6),V3(0,-.15,.15),PAL.darkSteel,MAT.Metal)
   welded('FuelTank',V3(1.35,.8,1.7),V3(0,1.55,-.75),body,MAT.Metal)
@@ -1819,18 +1825,22 @@ local baseCosts={[2]={Scrap=80,Steel=25,Bolts=35},[3]={Steel=90,Copper=60,Proces
 local function fresh()
  return {materials={Scrap=0,Bolts=0,Copper=0,Rubber=0,Battery=0,Steel=0,Silicon=0,['Heat Alloy']=0,['Power Cell']=0,Titanium=0,['Cryo Circuit']=0,Processor=0,['Plasma Core']=0,['Rare Processor']=0},robots={},activeRobot='Scrapling',baseLevel=1,xp=0,transport='None',packLevel=1,carriedUnits=0,carriedMaterials={},training={Strength=0,Stamina=0,Agility=0},trainingMode=nil,leagueRank=1,leagueWins=0}
 end
-send=function(plr) if playerData[plr] then StateChanged:FireClient(plr,pack(playerData[plr])) end end
+send=function(plr) if playerData[plr] then StateChanged:FireClient(plr,pack(playerData[plr],plr)) end end
 local biomesPublic={}
 for name,b in pairs(biomeInfo) do biomesPublic[name]={level=b.level,desc=b.desc,materials=b.materials} end
 carryCapacity=function(d) return 10+((d.packLevel or 1)-1)*8+((d.transport=='Pushbike') and 18 or ((d.transport=='Motorbike') and 42 or ((d.transport=='Car') and 90 or 0))) end
-pack=function(d) return {materials=d.materials,carriedMaterials=d.carriedMaterials or {},assemblyBusy=d.assemblyBusy,robots=d.robots,activeRobot=d.activeRobot,xp=d.xp,transport=d.transport or 'None',packLevel=d.packLevel or 1,carriedUnits=d.carriedUnits or 0,carryCapacity=carryCapacity(d),training=d.training or {Strength=0,Stamina=0,Agility=0},trainingMode=d.trainingMode,leagueRank=d.leagueRank or 1,leagueWins=d.leagueWins or 0,unlimitedSupplies=UNLIMITED_SUPPLIES,recipes=recipes,baseCosts=baseCosts,biomes=biomesPublic} end
-local function hasCost(d,c) if UNLIMITED_SUPPLIES then return true end; for k,v in pairs(c) do if (d.materials[k] or 0)<v then return false,k,v end end return true end
-local function spend(d,c) if UNLIMITED_SUPPLIES then return end; for k,v in pairs(c) do d.materials[k]=(d.materials[k] or 0)-v end end
+pack=function(d,plr) return {materials=d.materials,carriedMaterials=d.carriedMaterials or {},assemblyBusy=d.assemblyBusy,robots=d.robots,activeRobot=d.activeRobot,xp=d.xp,transport=d.transport or 'None',packLevel=d.packLevel or 1,carriedUnits=d.carriedUnits or 0,carryCapacity=carryCapacity(d),training=d.training or {Strength=0,Stamina=0,Agility=0},trainingMode=d.trainingMode,leagueRank=d.leagueRank or 1,leagueWins=d.leagueWins or 0,unlimitedSupplies=d.ownerUnlimitedSupplies==true,isOwner=plr and OWNER_USER_ID~=nil and plr.UserId==OWNER_USER_ID or false,recipes=recipes,baseCosts=baseCosts,biomes=biomesPublic} end
+local function hasCost(d,c) if d.ownerUnlimitedSupplies then return true end; for k,v in pairs(c) do if (d.materials[k] or 0)<v then return false,k,v end end return true end
+local function spend(d,c) if d.ownerUnlimitedSupplies then return end; for k,v in pairs(c) do d.materials[k]=(d.materials[k] or 0)-v end end
 
-GetState.OnServerInvoke=function(plr) return pack(state(plr) or fresh()) end
+GetState.OnServerInvoke=function(plr) return pack(state(plr) or fresh(),plr) end
 Action.OnServerInvoke=function(plr,action,arg)
  local d=state(plr); if not d then return {ok=false,message='Data still loading'} end
- if action=='CraftRobot' then
+ if action=='SetTestResources' then
+  if not OWNER_USER_ID or plr.UserId~=OWNER_USER_ID then return {ok=false,message='Owner-only testing setting'} end
+  d.ownerUnlimitedSupplies=(arg==true); send(plr)
+  return {ok=true,message=d.ownerUnlimitedSupplies and 'TEST MODE ON • crafting and upgrades are free for you' or 'TEST MODE OFF • normal resource costs restored'}
+ elseif action=='CraftRobot' then
   local r=recipes[arg]; if not r then return {ok=false,message='Unknown robot'} end
   if d.assemblyBusy then return {ok=false,message='The conveyor is already assembling '..d.assemblyBusy} end
   if d.robots[arg] then return {ok=false,message='You already own '..arg} end
