@@ -1122,7 +1122,7 @@ for i,def in ipairs(plotDefs) do
  part(m,'WarehouseSideRight',V3(1.2,16,94),CF(x+51.4,Y0+8,z),PAL.darkSteel,MAT.Metal)
  for _,cx in ipairs({-45,45}) do part(m,'RoofColumn',V3(1.5,18,1.5),CF(x+cx,Y0+9,z-44),PAL.steel,MAT.Metal) end
  part(m,'WarehouseRoofBeam',V3(104,1.5,3),CF(x,Y0+17,z-44),PAL.hazard,MAT.Metal)
- local storage=part(m,'StarterWarehouseLocker',V3(12,7,5),CF(x,Y0+3.5,z+34),PAL.steel,MAT.Metal); label(storage,Enum.NormalId.Front,'MATERIAL STORAGE',PAL.gold,Enum.Font.GothamBlack)
+ local storage=part(m,'StarterWarehouseLocker',V3(12,7,5),CF(x-42,Y0+3.5,z+10),PAL.steel,MAT.Metal); label(storage,Enum.NormalId.Front,'MATERIAL STORAGE',PAL.gold,Enum.Font.GothamBlack)
  part(m,'RobotServiceCradle',V3(16,.8,12),CF(x,Y0+.6,z+12),PAL.darkSteel,MAT.Metal)
  for _,cx in ipairs({-6,6}) do part(m,'CradlePillar',V3(1,9,1),CF(x+cx,Y0+5,z+12),PAL.steel,MAT.Metal) end
  part(m,'CradleCrossbar',V3(14,1,1),CF(x,Y0+9,z+12),PAL.gold,MAT.Metal)
@@ -2220,24 +2220,39 @@ local function createFactoryBuildPads(slot)
  if not plot or not def then return end
  local existing=plot:FindFirstChild('FactoryPurchasePlates'); if existing then existing:Destroy() end
  local folderPads=Instance.new('Folder'); folderPads.Name='FactoryPurchasePlates'; folderPads.Parent=plot
+ -- Dedicated front-of-plot purchase strip, entirely on the concrete foundation.
+ -- Four bays on the first row and three on the second; the free head line is always first.
  local order={'HeadLine','Extractor','Refinery','PartsDropper','AssemblyLine','UpgradeCradle','ResearchLab'}
  for i,machine in ipairs(order) do
   local col=(i-1)%4; local row=math.floor((i-1)/4)
-  local x=def.x-39+col*26; local z=def.z+56+row*11
-  local plate=part(folderPads,'BuyPlate_'..machine,V3(20,.65,8),CF(x,Y0+.35,z),machine=='HeadLine' and RGB(58,190,112) or PAL.gold,MAT.Metal)
-  plate.Material=MAT.Neon; plate.Transparency=.08
-  local rim=part(folderPads,'PlateRim_'..machine,V3(20.8,.18,8.8),CF(x,Y0+.05,z),machine=='HeadLine' and RGB(58,190,112) or PAL.gold,MAT.Metal); rim.CanCollide=false; rim.Transparency=.18
+  local x=def.x-38+col*25; local z=def.z+34+row*10
+  local isStarter=machine=='HeadLine'
+  local color=isStarter and RGB(48,210,112) or PAL.gold
+  local plate=part(folderPads,'BuyPlate_'..machine,V3(21,.8,8),CF(x,Y0+.4,z),color,MAT.Neon)
+  plate.TopSurface=Enum.SurfaceType.Smooth; plate.BottomSurface=Enum.SurfaceType.Smooth
+  local rim=part(folderPads,'PlateRim_'..machine,V3(22,.18,9),CF(x,Y0+.08,z),color,MAT.Metal); rim.CanCollide=false; rim.Transparency=.12
   local defn=factoryMachineDefs[machine]
-  local costText='FREE STARTER LINE'
-  if machine~='HeadLine' then local entries={}; for material,amount in pairs((defn and defn.cost) or {}) do table.insert(entries,tostring(amount)..' '..material) end; table.sort(entries); costText='BUY FOR '..table.concat(entries,' + ') end
-  label(plate,Enum.NormalId.Top,(machine=='HeadLine' and 'FREE • CLAIM STARTER HEAD LINE' or 'BUY '..string.upper((defn and defn.title or machine))..' • '..costText),PAL.bone,Enum.Font.GothamBlack)
-  local beacon=deco(folderPads,'PlateBeacon_'..machine,V3(1.2,5,1.2),CF(x,Y0+3,z),machine=='HeadLine' and RGB(58,255,132) or PAL.gold,MAT.Neon); glow(beacon,beacon.Color,.8,14)
-  local prompt=Instance.new('ProximityPrompt'); prompt.ActionText=machine=='HeadLine' and 'CLAIM FREE' or 'BUY MACHINE'; prompt.ObjectText=defn and defn.title or machine
-  prompt.HoldDuration=.35; prompt.MaxActivationDistance=12; prompt.RequiresLineOfSight=false; prompt.Parent=plate
+  local costText='FREE • CLAIM STARTER HEAD LINE'
+  if not isStarter then
+   local entries={}
+   for material,amount in pairs((defn and defn.cost) or {}) do table.insert(entries,tostring(amount)..' '..material) end
+   table.sort(entries); costText='BUY FOR '..table.concat(entries,' + ')
+  end
+  label(plate,Enum.NormalId.Top,(isStarter and 'FREE STARTER HEAD LINE' or 'BUY '..string.upper((defn and defn.title or machine))..' • '..costText),PAL.ink,Enum.Font.GothamBlack)
+  local beacon=deco(folderPads,'PlateBeacon_'..machine,V3(.8,3.5,.8),CF(x,Y0+2.4,z),color,MAT.Neon); glow(beacon,color,1.5,18)
+  -- A floating sign makes the name and exact price readable from the spawn pad.
+  local sign=part(folderPads,'PurchaseSign_'..machine,V3(17,2.6,.35),CF(x,Y0+5.1,z),PAL.ink,MAT.Metal)
+  local signText=isStarter and 'FREE • CLAIM STARTER HEAD' or ('BUY '..string.upper((defn and defn.title or machine))..'\n'..costText)
+  label(sign,Enum.NormalId.Front,signText,isStarter and RGB(110,255,160) or PAL.gold,Enum.Font.GothamBlack)
+  local prompt=Instance.new('ProximityPrompt')
+  prompt.ActionText=isStarter and 'CLAIM FREE HEAD LINE' or 'BUY FOR MATERIALS'
+  prompt.ObjectText=isStarter and 'FREE STARTER HEAD LINE' or (defn and defn.title or machine)
+  prompt.HoldDuration=.25; prompt.MaxActivationDistance=16; prompt.RequiresLineOfSight=false; prompt.Parent=plate
   prompt.Triggered:Connect(function(plr)
    if plotAssignments[plr]~=slot then Notify:FireClient(plr,'This is not your factory plot.'); return end
    local data=playerData[plr]; if not data then return end
    if machine=='HeadLine' then
+    if data.factoryMachines and data.factoryMachines.HeadLine then Notify:FireClient(plr,'Your starter head line is already claimed.'); return end
     data.factoryMachines=data.factoryMachines or {}; data.factoryMachines.HeadLine=true
     if not plot:FindFirstChild('Machine_HeadLine') then spawnFactoryMachine(plr,'HeadLine') end
     OpenStation:FireClient(plr,'HeadLine'); send(plr); return
@@ -2247,7 +2262,6 @@ local function createFactoryBuildPads(slot)
   end)
  end
 end
-
 -- TRAINING CYCLE: selected exercise runs continuously until the player stops it.
 task.spawn(function()
  while true do
