@@ -2220,60 +2220,75 @@ local function createFactoryBuildPads(slot)
  if not plot or not def then return end
  local existing=plot:FindFirstChild('FactoryPurchasePlates'); if existing then existing:Destroy() end
  local folderPads=Instance.new('Folder'); folderPads.Name='FactoryPurchasePlates'; folderPads.Parent=plot
- -- Dedicated front-of-plot purchase strip, entirely on the concrete foundation.
- -- Four bays on the first row and three on the second; the free head line is always first.
+ -- Show only the next machine in the factory progression. New plates appear after each purchase.
  local order={'HeadLine','Extractor','Refinery','PartsDropper','AssemblyLine','UpgradeCradle','ResearchLab'}
- for i,machine in ipairs(order) do
-  local col=(i-1)%4; local row=math.floor((i-1)/4)
-  local x=def.x-38+col*25; local z=def.z+33+row*9
-  local isStarter=machine=='HeadLine'
-  local color=isStarter and RGB(48,210,112) or PAL.gold
-  local plate=part(folderPads,'BuyPlate_'..machine,V3(21,.8,8),CF(x,Y0+.4,z),color,MAT.Neon)
-  plate.TopSurface=Enum.SurfaceType.Smooth; plate.BottomSurface=Enum.SurfaceType.Smooth
-  local rim=part(folderPads,'PlateRim_'..machine,V3(22,.18,9),CF(x,Y0+.08,z),color,MAT.Metal); rim.CanCollide=false; rim.Transparency=.12
-  local defn=factoryMachineDefs[machine]
-  local costText='FREE • CLAIM STARTER HEAD LINE'
-  if not isStarter then
-   local entries={}
-   for material,amount in pairs((defn and defn.cost) or {}) do table.insert(entries,tostring(amount)..' '..material) end
-   table.sort(entries); costText='BUY FOR '..table.concat(entries,' + ')
+ local owned=playerData
+ local owner=nil
+ for plr,assigned in pairs(plotAssignments) do if assigned==slot then owner=plr; break end end
+ local data=owner and playerData[owner]
+ if not data then return end
+ data.factoryMachines=data.factoryMachines or fresh().factoryMachines
+ local machine=nil
+ for _,candidate in ipairs(order) do
+  if not data.factoryMachines[candidate] then machine=candidate; break end
+ end
+ if not machine then return end
+ local isStarter=machine=='HeadLine'
+ local defn=factoryMachineDefs[machine]
+ local x,z=def.x,Y0 and def.z+34 or def.z+34
+ local color=isStarter and RGB(48,210,112) or PAL.gold
+ local plate=part(folderPads,'NextBuyPlate_'..machine,V3(18,.8,8),CF(x,Y0+.4,z),color,MAT.Neon)
+ plate.TopSurface=Enum.SurfaceType.Smooth; plate.BottomSurface=Enum.SurfaceType.Smooth
+ local rim=part(folderPads,'NextBuyPlateRim',V3(19,.18,9),CF(x,Y0+.08,z),color,MAT.Metal); rim.CanCollide=false; rim.Transparency=.12
+ local costText='FREE • CLAIM STARTER HEAD LINE'
+ if not isStarter then
+  local entries={}
+  for material,amount in pairs((defn and defn.cost) or {}) do table.insert(entries,tostring(amount)..' '..material) end
+  table.sort(entries); costText=table.concat(entries,' + ')
+ end
+ label(plate,Enum.NormalId.Top,isStarter and 'STEP ON / PRESS E • FREE HEAD LINE' or 'NEXT MACHINE • PRESS E TO BUY',PAL.ink,Enum.Font.GothamBlack)
+ local beacon=deco(folderPads,'NextPlateBeacon',V3(.8,3.5,.8),CF(x,Y0+2.4,z),color,MAT.Neon); glow(beacon,color,1.5,18)
+ local sign=part(folderPads,'NextPurchaseSign',V3(13,1.2,.3),CF(x,Y0+4.2,z),PAL.ink,MAT.Metal)
+ local signText=isStarter and 'FREE STARTER HEAD LINE' or (string.upper(defn.title)..'\n'..costText)
+ label(sign,Enum.NormalId.Front,signText,isStarter and RGB(110,255,160) or PAL.gold,Enum.Font.GothamBlack)
+ local billboard=Instance.new('BillboardGui'); billboard.Name='NextPurchaseBillboard'; billboard.Adornee=sign; billboard.Size=UDim2.fromOffset(260,58); billboard.StudsOffset=V3(0,1.6,0); billboard.AlwaysOnTop=true; billboard.MaxDistance=90; billboard.Parent=sign
+ local billboardText=Instance.new('TextLabel'); billboardText.Size=UDim2.fromScale(1,1); billboardText.BackgroundColor3=PAL.ink; billboardText.BackgroundTransparency=.08; billboardText.Text=signText; billboardText.TextColor3=isStarter and RGB(110,255,160) or PAL.gold; billboardText.Font=Enum.Font.GothamBlack; billboardText.TextSize=14; billboardText.TextWrapped=true; billboardText.Parent=billboard
+ local billboardCorner=Instance.new('UICorner'); billboardCorner.CornerRadius=UDim.new(0,8); billboardCorner.Parent=billboardText
+ local prompt=Instance.new('ProximityPrompt')
+ prompt.ActionText=isStarter and 'CLAIM FREE HEAD LINE' or ('BUY • '..costText)
+ prompt.ObjectText=isStarter and 'STARTER HEAD LINE' or defn.title
+ prompt.HoldDuration=.2; prompt.MaxActivationDistance=18; prompt.RequiresLineOfSight=false; prompt.KeyboardKeyCode=Enum.KeyCode.E; prompt.Parent=plate
+ local function activatePurchase(plr)
+  if plotAssignments[plr]~=slot then Notify:FireClient(plr,'This is not your factory plot.'); return end
+  local d=playerData[plr]; if not d then return end
+  d.factoryMachines=d.factoryMachines or fresh().factoryMachines
+  if d.factoryMachines[machine] then Notify:FireClient(plr,'You already own this machine.'); return end
+  if machine=='HeadLine' then
+   d.factoryMachines.HeadLine=true
+   if not plot:FindFirstChild('Machine_HeadLine') then spawnFactoryMachine(plr,'HeadLine') end
+   OpenStation:FireClient(plr,'HeadLine')
+   send(plr)
+   task.defer(createFactoryBuildPads,slot)
+   return
   end
-  label(plate,Enum.NormalId.Top,(isStarter and 'FREE STARTER HEAD LINE' or 'BUY '..string.upper((defn and defn.title or machine))..' • '..costText),PAL.ink,Enum.Font.GothamBlack)
-  local beacon=deco(folderPads,'PlateBeacon_'..machine,V3(.8,3.5,.8),CF(x,Y0+2.4,z),color,MAT.Neon); glow(beacon,color,1.5,18)
-  -- A floating sign makes the name and exact price readable from the spawn pad.
-  local sign=part(folderPads,'PurchaseSign_'..machine,V3(17,2.6,.35),CF(x,Y0+5.1,z),PAL.ink,MAT.Metal)
-  local signText=isStarter and 'FREE • CLAIM STARTER HEAD' or ('BUY '..string.upper((defn and defn.title or machine))..'\n'..costText)
-  label(sign,Enum.NormalId.Front,signText,isStarter and RGB(110,255,160) or PAL.gold,Enum.Font.GothamBlack)
-  local billboard=Instance.new('BillboardGui'); billboard.Name='PurchaseBillboard'; billboard.Adornee=sign; billboard.Size=UDim2.fromOffset(300,68); billboard.StudsOffset=V3(0,2.1,0); billboard.AlwaysOnTop=true; billboard.Parent=sign
-  local billboardText=Instance.new('TextLabel'); billboardText.Size=UDim2.fromScale(1,1); billboardText.BackgroundColor3=PAL.ink; billboardText.BackgroundTransparency=.08; billboardText.Text=signText; billboardText.TextColor3=isStarter and RGB(110,255,160) or PAL.gold; billboardText.Font=Enum.Font.GothamBlack; billboardText.TextScaled=true; billboardText.TextWrapped=true; billboardText.Parent=billboard
-  local billboardCorner=Instance.new('UICorner'); billboardCorner.CornerRadius=UDim.new(0,8); billboardCorner.Parent=billboardText
-  local prompt=Instance.new('ProximityPrompt')
-  prompt.ActionText=isStarter and 'CLAIM FREE HEAD LINE' or 'BUY FOR MATERIALS'
-  prompt.ObjectText=isStarter and 'FREE STARTER HEAD LINE' or (defn and defn.title or machine)
-  prompt.HoldDuration=.2; prompt.MaxActivationDistance=18; prompt.RequiresLineOfSight=false; prompt.KeyboardKeyCode=Enum.KeyCode.E; prompt.Parent=plate
-  local function activatePurchase(plr)
-   if plotAssignments[plr]~=slot then Notify:FireClient(plr,'This is not your factory plot.'); return end
-   local data=playerData[plr]; if not data then return end
-   if machine=='HeadLine' then
-    if data.factoryMachines and data.factoryMachines.HeadLine then Notify:FireClient(plr,'Your starter head line is already claimed.'); return end
-    data.factoryMachines=data.factoryMachines or {}; data.factoryMachines.HeadLine=true
-    if not plot:FindFirstChild('Machine_HeadLine') then spawnFactoryMachine(plr,'HeadLine') end
-    OpenStation:FireClient(plr,'HeadLine'); send(plr); return
+  if not isAtOwnFactory(plr) then Notify:FireClient(plr,'Return to your own factory plot to purchase machinery.'); return end
+  local ok,k,v=hasCost(d,defn.cost)
+  if not ok then Notify:FireClient(plr,'Need '..v..' '..k..' for '..defn.title..'.'); return end
+  spend(d,defn.cost); d.factoryMachines[machine]=true
+  spawnFactoryMachine(plr,machine); send(plr)
+  Notify:FireClient(plr,defn.title..' purchased and installed.')
+  task.defer(createFactoryBuildPads,slot)
+ end
+ prompt.Triggered:Connect(activatePurchase)
+ if isStarter then
+  local touchLock={}
+  plate.Touched:Connect(function(hit)
+   local character=hit and hit:FindFirstAncestorOfClass('Model'); local plr=character and Players:GetPlayerFromCharacter(character)
+   if plr and not touchLock[plr] then
+    touchLock[plr]=true; activatePurchase(plr)
+    task.delay(2,function() touchLock[plr]=nil end)
    end
-   local result=Action.OnServerInvoke and Action.OnServerInvoke(plr,'BuyFactoryMachine',machine)
-   if result and result.message then Notify:FireClient(plr,result.message) end
-  end
-  prompt.Triggered:Connect(activatePurchase)
-  if isStarter then
-   local touchLock={}
-   plate.Touched:Connect(function(hit)
-    local character=hit and hit:FindFirstAncestorOfClass('Model'); local plr=character and Players:GetPlayerFromCharacter(character)
-    if plr and not touchLock[plr] then
-     touchLock[plr]=true; activatePurchase(plr)
-     task.delay(2,function() touchLock[plr]=nil end)
-    end
-   end)
-  end
+  end)
  end
 end
 -- TRAINING CYCLE: selected exercise runs continuously until the player stops it.
