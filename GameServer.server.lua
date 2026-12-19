@@ -1448,6 +1448,10 @@ makeEnemy=function(biome,pos)
  hum.Died:Connect(function()
   local uid=model:GetAttribute('TargetedBy'); local winner=uid and Players:GetPlayerByUserId(uid)
   if winner then local data=state(winner); if data then
+   if model:GetAttribute('LeagueOwner')==winner.UserId and model:GetAttribute('TargetedBy')==winner.UserId then
+    data.leagueWins=(data.leagueWins or 0)+1; data.leagueRank=math.min(5,(data.leagueRank or 1)+1)
+    notify(winner,'LEAGUE VICTORY • promoted to '..LEAGUE_NAMES[data.leagueRank])
+   end
    local mat=biomeInfo[biome].materials[math.random(1,#biomeInfo[biome].materials)]
    data.xp+=st.level*18; data.materials[mat]=(data.materials[mat] or 0)+math.random(2,5)
    notify(winner,'Destroyed '..st.style..' • +'..(st.level*18)..' XP and '..mat); send(winner)
@@ -1797,6 +1801,23 @@ Action.OnServerInvoke=function(plr,action,arg)
  end
  return {ok=false,message='Unknown action'}
 end
+
+-- TRAINING CYCLE: selected exercise runs continuously until the player stops it.
+task.spawn(function()
+ while true do
+  task.wait(2)
+  for plr,d in pairs(playerData) do
+   local mode=d.trainingMode
+   if mode and not plr:GetAttribute('MenuPaused') then
+    d.training=d.training or {Strength=0,Stamina=0,Agility=0}
+    if mode=='Punch bag' then d.training.Strength=math.min(100,(d.training.Strength or 0)+1); d.xp+=2
+    elseif mode=='Weight training' then d.training.Strength=math.min(100,(d.training.Strength or 0)+1); d.training.Stamina=math.min(100,(d.training.Stamina or 0)+1); d.xp+=2
+    elseif mode=='Agility treadmill' then d.training.Agility=math.min(100,(d.training.Agility or 0)+1); d.training.Stamina=math.min(100,(d.training.Stamina or 0)+1); d.xp+=2 end
+    send(plr)
+   end
+  end
+ end
+end)
 
 ------------------------------------------------------------------------------------------
 -- MENU PAUSE: the client freezes its camera/input; the server makes the pause real.
