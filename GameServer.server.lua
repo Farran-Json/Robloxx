@@ -1099,7 +1099,9 @@ end
 -- FIVE PERSONAL FACTORY PLOTS around the city edge. The central scrapyard stays a public hub.
 local plotFolder=folder(map,'PlayerFactoryPlots')
 local plotSpawnPads={}
+local plotModels={}
 local plotAssignments={}
+local renderFactoryMachine
 local plotDefs={
  {x=-450,z=-450,accent=RGB(90,205,220),name='NORTHWEST FACTORY'},
  {x=450,z=-450,accent=RGB(228,172,72),name='NORTHEAST FACTORY'},
@@ -1108,7 +1110,7 @@ local plotDefs={
  {x=0,z=-470,accent=RGB(112,194,126),name='FIFTH FACTORY'},
 }
 for i,def in ipairs(plotDefs) do
- local m=Instance.new('Model'); m.Name='FactoryPlot_'..i; m.Parent=plotFolder
+ local m=Instance.new('Model'); m.Name='FactoryPlot_'..i; m.Parent=plotFolder; plotModels[i]=m
  local x,z=def.x,def.z
  part(m,'FactoryFoundation',V3(104,.8,96),CF(x,Y0-.4,z),RGB(52,58,58),MAT.Concrete)
  for _,side in ipairs({{0,-48,true},{0,48,true},{-52,0,false},{52,0,false}}) do
@@ -1980,8 +1982,21 @@ local recipes={
  ['Shogun Sentinel']={cost={Titanium=65,Steel=80,['Rare Processor']=12,['Power Cell']=20},level=1,power=68,desc='Elite shogun armour with banner, ornate crest and twin katana'},
 }
 local baseCosts={[2]={Scrap=80,Steel=25,Bolts=35},[3]={Steel=90,Copper=60,Processor=12},[4]={Titanium=100,['Power Cell']=60,['Cryo Circuit']=30},[5]={['Plasma Core']=50,['Rare Processor']=35,Titanium=150}}
+local factoryMachineDefs={Extractor={title='Scrap Extractor',desc='Consumes a battery and scrap charge to recover raw scrap and copper.',cost={Scrap=40,Bolts=20}},PartsDropper={title='Parts Dropper',desc='A powered parts press that drops bolts and steel from loaded stock.',cost={Scrap=60,Steel=25}},AssemblyLine={title='Robot Assembly Line',desc='Required to assemble new robots from their blueprints.',cost={Steel=70,Processor=4}},UpgradeCradle={title='Robot Upgrade Cradle',desc='Required before installing robot level upgrades.',cost={Steel=45,Copper=25,Processor=3}},Refinery={title='Scrap Refinery',desc='Turns ten scrap into steel, bolts and copper.',cost={Scrap=50,Copper=20,Battery=5}},ResearchLab={title='Research Lab',desc='Required to research new technology and unlock future robot systems.',cost={Steel=80,Processor=8,Silicon=20}}}
+local function spawnFactoryMachine(plr,name)
+ local slot=plr:GetAttribute('FactoryPlot'); local plot=slot and plotModels[slot]; if not plot then return end
+ local old=plot:FindFirstChild('Machine_'..name); if old then old:Destroy() end
+ local positions={Extractor={1,1},PartsDropper={2,1},AssemblyLine={3,1},UpgradeCradle={1,2},Refinery={2,2},ResearchLab={3,2}}; local pos=positions[name] or {1,1}; local def=plotDefs[slot]
+ local x=def.x-32+(pos[1]-1)*32; local z=def.z+(pos[2]==1 and -23 or 23)
+ local model=Instance.new('Model'); model.Name='Machine_'..name; model.Parent=plot; local col=(name=='ResearchLab') and PAL.cyan or ((name=='AssemblyLine') and PAL.gold or PAL.steel)
+ part(model,'MachineBase',V3(18,2,16),CF(x,Y0+1.1,z),PAL.darkSteel,MAT.Metal); part(model,'MachineBody',V3(12,9,10),CF(x,Y0+6.5,z),col,MAT.Metal); part(model,'MachineCore',V3(6,5,1),CF(x,Y0+6.5,z-5.6),PAL.ink,MAT.Metal)
+ local g=deco(model,'MachineStatus',V3(5,.35,.3),CF(x,Y0+8,z-6.2),col,MAT.Neon); glow(g,col,1,20)
+ local sign=part(model,'MachineLabel',V3(18,2,.3),CF(x,Y0+11.5,z-5.4),PAL.ink,MAT.Metal); label(sign,Enum.NormalId.Back,string.upper(name),col,Enum.Font.GothamBlack)
+ local prompt=Instance.new('ProximityPrompt'); prompt.ActionText='Manage machine'; prompt.ObjectText=factoryMachineDefs[name].title; prompt.MaxActivationDistance=12; prompt.RequiresLineOfSight=false; prompt.Parent=sign; prompt.Triggered:Connect(function(user) if user==plr then OpenStation:FireClient(user,'Base') end end)
+end
+renderFactoryMachine=spawnFactoryMachine
 local function fresh()
- return {materials={Scrap=0,Bolts=0,Copper=0,Rubber=0,Battery=0,Steel=0,Silicon=0,['Heat Alloy']=0,['Power Cell']=0,Titanium=0,['Cryo Circuit']=0,Processor=0,['Plasma Core']=0,['Rare Processor']=0},robots={},activeRobot='Scrapling',baseLevel=1,xp=0,transport='None',packLevel=1,carriedUnits=0,carriedMaterials={},training={Strength=0,Stamina=0,Agility=0},trainingMode=nil,leagueRank=1,leagueWins=0,titanActive=false}
+ return {materials={Scrap=0,Bolts=0,Copper=0,Rubber=0,Battery=0,Steel=0,Silicon=0,['Heat Alloy']=0,['Power Cell']=0,Titanium=0,['Cryo Circuit']=0,Processor=0,['Plasma Core']=0,['Rare Processor']=0},robots={},activeRobot='Scrapling',baseLevel=1,xp=0,transport='None',packLevel=1,carriedUnits=0,carriedMaterials={},training={Strength=0,Stamina=0,Agility=0},trainingMode=nil,leagueRank=1,leagueWins=0,titanActive=false,factoryMachines={Extractor=false,PartsDropper=false,AssemblyLine=false,UpgradeCradle=false,Refinery=false,ResearchLab=false},factoryRunning={}}
 end
 send=function(plr) if playerData[plr] then StateChanged:FireClient(plr,pack(playerData[plr],plr)) end end
 local biomesPublic={}
@@ -2005,7 +2020,7 @@ local function applyAdminCharacter(plr)
  plr:SetAttribute('RSAdminFly',d.adminFly==true)
 end
 carryCapacity=function(d) return 10+((d.packLevel or 1)-1)*8+((d.transport=='Pushbike') and 18 or ((d.transport=='Motorbike') and 42 or ((d.transport=='Car') and 90 or 0))) end
-pack=function(d,plr) return {materials=d.materials,carriedMaterials=d.carriedMaterials or {},assemblyBusy=d.assemblyBusy,robots=d.robots,activeRobot=d.activeRobot,xp=d.xp,transport=d.transport or 'None',packLevel=d.packLevel or 1,carriedUnits=d.carriedUnits or 0,carryCapacity=carryCapacity(d),training=d.training or {Strength=0,Stamina=0,Agility=0},trainingMode=d.trainingMode,leagueRank=d.leagueRank or 1,leagueWins=d.leagueWins or 0,titanActive=d.titanActive==true,unlimitedSupplies=d.ownerUnlimitedSupplies==true,isOwner=isExperienceOwner(plr),adminSpeed=d.adminSpeed or 1,adminStrength=d.adminStrength or 1,adminFly=d.adminFly==true,adminInvisible=d.adminInvisible==true,recipes=recipes,baseCosts=baseCosts,biomes=biomesPublic} end
+pack=function(d,plr) return {materials=d.materials,carriedMaterials=d.carriedMaterials or {},assemblyBusy=d.assemblyBusy,robots=d.robots,activeRobot=d.activeRobot,xp=d.xp,transport=d.transport or 'None',packLevel=d.packLevel or 1,carriedUnits=d.carriedUnits or 0,carryCapacity=carryCapacity(d),training=d.training or {Strength=0,Stamina=0,Agility=0},trainingMode=d.trainingMode,leagueRank=d.leagueRank or 1,leagueWins=d.leagueWins or 0,titanActive=d.titanActive==true,factoryMachines=d.factoryMachines or {},factoryRunning=d.factoryRunning or {},factoryMachineDefs=factoryMachineDefs,unlimitedSupplies=d.ownerUnlimitedSupplies==true,isOwner=isExperienceOwner(plr),adminSpeed=d.adminSpeed or 1,adminStrength=d.adminStrength or 1,adminFly=d.adminFly==true,adminInvisible=d.adminInvisible==true,recipes=recipes,baseCosts=baseCosts,biomes=biomesPublic} end
 local function hasCost(d,c) if d.ownerUnlimitedSupplies then return true end; for k,v in pairs(c) do if (d.materials[k] or 0)<v then return false,k,v end end return true end
 local function spend(d,c) if d.ownerUnlimitedSupplies then return end; for k,v in pairs(c) do d.materials[k]=(d.materials[k] or 0)-v end end
 
@@ -2035,7 +2050,21 @@ Action.OnServerInvoke=function(plr,action,arg)
    d.ownerUnlimitedSupplies=false; d.adminSpeed=1; d.adminStrength=1; d.adminFly=false; d.adminInvisible=false; applyAdminCharacter(plr)
   end
   send(plr); return {ok=true,message='Admin settings updated'}
+ elseif action=='BuyFactoryMachine' then
+  local def=factoryMachineDefs[arg]; if not def then return {ok=false,message='Unknown factory machine'} end
+  d.factoryMachines=d.factoryMachines or fresh().factoryMachines; if d.factoryMachines[arg] then return {ok=false,message='You already own this machine'} end
+  local ok,k,v=hasCost(d,def.cost); if not ok then return {ok=false,message='Machine needs '..v..' '..k} end
+  spend(d,def.cost); d.factoryMachines[arg]=true; spawnFactoryMachine(plr,arg); send(plr); return {ok=true,message=def.title..' purchased and installed on your factory plot'}
+ elseif action=='StartFactoryMachine' then
+  local cycles={Extractor={input={Battery=1,Scrap=3},output={Scrap=8,Copper=2}},PartsDropper={input={Steel=4,Copper=2},output={Bolts=8,Steel=2}},Refinery={input={Scrap=10},output={Steel=5,Bolts=5,Copper=3}}}; local cycle=cycles[arg]
+  if not cycle or not (d.factoryMachines and d.factoryMachines[arg]) then return {ok=false,message='Purchase this machine first'} end
+  d.factoryRunning=d.factoryRunning or {}; if d.factoryRunning[arg] then return {ok=false,message='Machine cycle already running'} end
+  for k,v in pairs(cycle.input) do if (d.materials[k] or 0)<v and not d.ownerUnlimitedSupplies then return {ok=false,message='Load '..v..' '..k..' to start this machine'} end end
+  spend(d,cycle.input); d.factoryRunning[arg]=true; send(plr); notify(plr,arg..' started • production takes 20 seconds')
+  task.delay(20,function() if plr.Parent and playerData[plr]==d and d.factoryRunning and d.factoryRunning[arg] then for k,v in pairs(cycle.output) do d.materials[k]=(d.materials[k] or 0)+v end; d.factoryRunning[arg]=nil; notify(plr,arg..' cycle complete • materials delivered to depot'); send(plr) end end)
+  return {ok=true,message='Machine running • collect output in 20 seconds'}
  elseif action=='CraftRobot' then
+  if not (d.factoryMachines and d.factoryMachines.AssemblyLine) then return {ok=false,message='Purchase the Robot Assembly Line on your factory plot first'} end
   local r=recipes[arg]; if not r then return {ok=false,message='Unknown robot'} end
   if d.assemblyBusy then return {ok=false,message='The conveyor is already assembling '..d.assemblyBusy} end
   if d.robots[arg] then return {ok=false,message='You already own '..arg} end
@@ -2077,6 +2106,7 @@ Action.OnServerInvoke=function(plr,action,arg)
   local cost={Scrap=25*level,Bolts=10*level}; local ok,k,v=hasCost(d,cost); if not ok then return {ok=false,message='Backpack upgrade needs '..v..' '..k} end
   spend(d,cost); d.packLevel=level+1; send(plr); return {ok=true,message='Backpack upgraded • capacity increased'}
  elseif action=='UpgradeRobot' then
+  if not (d.factoryMachines and d.factoryMachines.UpgradeCradle) then return {ok=false,message='Purchase the Robot Upgrade Cradle on your factory plot first'} end
   local robot=d.robots[d.activeRobot]; if not robot then return {ok=false,message='No active robot selected'} end
   if (robot.level or 1)>=5 then return {ok=false,message='Robot is fully upgraded'} end
   local level=robot.level or 1; local cost={Steel=15*level,Copper=10*level,Processor=2*level}; local ok,k,v=hasCost(d,cost); if not ok then return {ok=false,message='Upgrade machine needs '..v..' '..k} end
@@ -2095,10 +2125,12 @@ Action.OnServerInvoke=function(plr,action,arg)
   local eh=foe:FindFirstChildOfClass('Humanoid')
   return {ok=true,message='League opponent deployed: '..LEAGUE_NAMES[rank]..' • find it and fight!'}
  elseif action=='RefineScrap' then
+  if not (d.factoryMachines and d.factoryMachines.Refinery) then return {ok=false,message='Purchase the Scrap Refinery on your factory plot first'} end
   local cost={Scrap=10}; local ok,k,v=hasCost(d,cost); if not ok then return {ok=false,message='Refinery needs '..v..' '..k} end
   spend(d,cost); d.materials.Steel=(d.materials.Steel or 0)+5; d.materials.Bolts=(d.materials.Bolts or 0)+5; d.materials.Copper=(d.materials.Copper or 0)+3; d.xp+=10
   send(plr); return {ok=true,message='Scrap processed • +5 Steel, +5 Bolts, +3 Copper'}
  elseif action=='Research' then
+  if not (d.factoryMachines and d.factoryMachines.ResearchLab) then return {ok=false,message='Purchase the Research Lab on your factory plot first'} end
   local cost={Processor=3,Copper=10}; local ok,k,v=hasCost(d,cost); if not ok then return {ok=false,message='Research needs '..v..' '..k} end
   spend(d,cost); d.xp+=30; send(plr); return {ok=true,message='Research complete • +30 XP'}
  end
@@ -2163,7 +2195,7 @@ local function onPlayer(plr)
  if playerData[plr] then return end
  local d=fresh(); d.ownerUnlimitedSupplies=nil
  if STORE then local ok,saved=pcall(function() return STORE:GetAsync('u'..plr.UserId) end); if ok and type(saved)=='table' then for k,v in pairs(saved) do d[k]=v end end end
- d.materials=d.materials or fresh().materials; d.baseLevel=math.max(1,tonumber(d.baseLevel) or 1); d.titanActive=false
+ d.materials=d.materials or fresh().materials; d.baseLevel=math.max(1,tonumber(d.baseLevel) or 1); d.titanActive=false; d.factoryMachines=d.factoryMachines or fresh().factoryMachines; d.factoryRunning={}
   for material,amount in pairs(d.materials) do if type(amount)=='number' and amount>120 then d.materials[material]=120 end end
  if not d.robots.Scrapling then d.robots.Scrapling={power=8,level=1} end
  for _,robot in pairs(d.robots) do robot.level=math.max(1,tonumber(robot.level) or 1); robot.power=tonumber(robot.power) or 8 end
