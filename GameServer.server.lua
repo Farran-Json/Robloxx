@@ -1108,11 +1108,8 @@ for i,def in ipairs(plotDefs) do
  Terrain:FillBlock(CF(x,35,z),V3(150,90,142),Enum.Material.Air)
  Terrain:FillBlock(CF(x,Y0-4,z),V3(150,8,142),MAT.Concrete)
  part(m,'FactoryFoundation',V3(104,.8,96),CF(x,Y0-.4,z),RGB(52,58,58),MAT.Concrete)
- for _,side in ipairs({{0,-48,true},{0,48,true},{-52,0,false},{52,0,false}}) do
-  local sx,sz=side[3] and 104 or .8,side[3] and .8 or 96
-  local rail=part(m,'PlotPerimeter',V3(sx,5,sz),CF(x+side[1],Y0+2.5,z+side[2]),PAL.darkSteel,MAT.Metal)
-  rail.Transparency=.18
- end
+ part(m,'FactoryFrontThreshold',V3(104,.7,1),CF(x,Y0+.35,z+47.5),PAL.hazard,MAT.Metal)
+ for _,gateX in ipairs({-50,50}) do part(m,'FactoryGatePost',V3(1.5,7,1.5),CF(x+gateX,Y0+3.5,z+47),PAL.steel,MAT.Metal) end
  for bay=1,6 do
   local col=(bay-1)%3; local row=math.floor((bay-1)/3); local bx=x-32+col*32; local bz=z-24+row*43
   part(m,'MachineBay_'..bay,V3(27,.22,34),CF(bx,Y0+.12,bz),RGB(40,48,50),MAT.DiamondPlate)
@@ -1757,7 +1754,7 @@ local function makeCompanion(plr)
    if root and not plr:GetAttribute('MenuPaused') then
     local velocity=root.AssemblyLinearVelocity; local flat=V3(velocity.X,0,velocity.Z)
     local trainingMode=d and d.trainingMode
-    if trainingMode then local p=({['Punch bag']=V3(-79,Y0,-42),['Weight training']=V3(-70,Y0,-41),['Agility treadmill']=V3(-58,Y0,-46)})[trainingMode] or V3(0,Y0,-57); cur=V3(p.X,groundY(p.X,p.Z),p.Z); yaw=-PI/2 end
+    if trainingMode then local p=({['Punch bag']=V3(-151,Y0,-107),['Weight training']=V3(-140,Y0,-106),['Agility treadmill']=V3(-128,Y0,-111)})[trainingMode] or V3(0,Y0,-57); cur=V3(p.X,groundY(p.X,p.Z),p.Z); yaw=-PI/2 end
     local movingPlayer=flat.Magnitude>1.6 and not trainingMode; local moving=false
     -- Follow travel direction only. Looking around cannot move the companion.
     if movingPlayer then
