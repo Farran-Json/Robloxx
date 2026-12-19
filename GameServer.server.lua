@@ -1130,7 +1130,7 @@ for i,def in ipairs(plotDefs) do
  local sign=part(m,'FactorySign',V3(30,7,.8),CF(x,Y0+7,z+39),PAL.ink,MAT.Metal)
  label(sign,Enum.NormalId.Back,def.name,def.accent,Enum.Font.GothamBlack)
  local neon=deco(m,'FactorySignGlow',V3(30,.25,1),CF(x,Y0+3.1,z+39),def.accent,MAT.Neon); glow(neon,def.accent,.8,24)
- local spawn=Instance.new('SpawnLocation'); spawn.Name='FactorySpawn_'..i; spawn.Size=V3(8,.5,8); spawn.CFrame=CF(x,Y0+.6,z+27); spawn.Anchored=true; spawn.Neutral=true; spawn.CanCollide=true; spawn.Material=MAT.DiamondPlate; spawn.Color=def.accent; spawn.Parent=m
+ local spawn=Instance.new('SpawnLocation'); spawn.Name='FactorySpawn_'..i; spawn.Size=V3(8,.5,8); spawn.CFrame=CF(x,Y0+.6,z+20); spawn.Anchored=true; spawn.Neutral=true; spawn.CanCollide=true; spawn.Material=MAT.DiamondPlate; spawn.Color=def.accent; spawn.Parent=m
  plotSpawnPads[i]=spawn
  local pp=Instance.new('ProximityPrompt'); pp.ActionText='Manage factory'; pp.ObjectText=def.name; pp.MaxActivationDistance=14; pp.RequiresLineOfSight=false; pp.Parent=sign
  pp.Triggered:Connect(function(plr) if plotAssignments[plr]==i then OpenStation:FireClient(plr,'Base') else Notify:FireClient(plr,'This factory plot belongs to another player.') end end)
