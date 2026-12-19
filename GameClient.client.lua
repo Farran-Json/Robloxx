@@ -151,10 +151,8 @@ refresh=function()
   heading('YOUR SCRAPYARD')
   para('Base level '..state.baseLevel..'   ·   '..state.xp..' XP   ·   Active robot: '..state.activeRobot,T.text,22)
   para('Your personal factory plot is a safe home. Build production lines, customise your companion and prepare for expeditions. The ScrapDome is the public fight landmark.',nil,46)
-  card('Explore Earthlands','Beginner outskirts  ·  Ashigaru Scrappers  ·  scrap, bolts, copper, rubber, batteries','Travel',function() teleportTo(0,-690) end,RGB(112,190,96))
-  card('Explore Sandlands','Desert ruins  ·  Desert Ronin  ·  silicon, heat alloy, power cells','Travel',function() teleportTo(690,0) end,RGB(238,184,92))
-  card('Explore Snowlands','Frozen research  ·  Yuki Guardians  ·  titanium, cryo circuits, processors','Travel',function() teleportTo(0,690) end,RGB(130,214,240))
-  card('Explore Firelands','Endgame foundries  ·  Oni Shoguns  ·  plasma cores and rare processors','Travel',function() teleportTo(-690,0) end,RGB(255,120,70))
+  card('Start a salvage expedition','Deploy into the open world, recover materials and extract before you are destroyed.','DEPLOY',function() act('DeployExpedition',nil,function() setMenuOpen(false) end) end,RGB(210,148,76))
+  card('Visit the ScrapDome','The central community arena is the place for robot fight nights and PvP matches.','ARENA',function() teleportTo(0,8) end,T.accent)
  elseif selected=='Expedition' then
   heading('EXPEDITION OPERATIONS')
   if state.inExpedition then
@@ -217,7 +215,7 @@ refresh=function()
    if def then
     local canRun=(machine=='Extractor' or machine=='PartsDropper' or machine=='Refinery')
     local stock=state.materials or {}; local missing={}; for material,amount in pairs(def.cost or {}) do local have=tonumber(stock[material]) or 0; if have<amount then table.insert(missing,material..' '..tostring(have)..'/'..tostring(amount)) end end; table.sort(missing)
-     local desc=def.desc..'\\nSEARCH: '..tostring(def.search or 'Explore the world')..'\\nINPUT: '..tostring(def.input or 'See recipe')..'\\nOUTPUT: '..tostring(def.output or 'See blueprint')..(owned and (running and '\\nPRODUCTION RUNNING • conveyor active.' or '\\nINSTALLED • personal plot.') or ('\\nBUILD COST: '..fmtCost(def.cost)..(#missing>0 and '\\nSTILL NEED: '..table.concat(missing,', ') or '\\nREADY TO PURCHASE')))
+     local desc=def.desc..'\nSEARCH: '..tostring(def.search or 'Explore the world')..'\nINPUT: '..tostring(def.input or 'See recipe')..'\nOUTPUT: '..tostring(def.output or 'See blueprint')..(owned and (running and '\nPRODUCTION RUNNING • conveyor active.' or '\nINSTALLED • personal plot.') or ('\nBUILD COST: '..fmtCost(def.cost)..(#missing>0 and '\nSTILL NEED: '..table.concat(missing,', ') or '\nREADY TO PURCHASE')))
     card(def.title,desc,owned and (canRun and (running and 'RUNNING' or 'START CYCLE') or 'OWNED') or 'BUY MACHINE',function() if owned then if canRun then act('StartFactoryMachine',machine) end else act('BuyFactoryMachine',machine) end end,owned and T.good or T.accent,owned and (not canRun or running))
    end
   end
