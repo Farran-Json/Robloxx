@@ -1079,7 +1079,7 @@ local depot=part(yard,'DepotKiosk',V3(8,7,2),CF(0,Y0+3.5,142),PAL.darkSteel,MAT.
 local depotScreen=deco(yard,'DepotScreen',V3(6,4,.2),CF(0,Y0+4,140.85),PAL.cyan,MAT.SmoothPlastic); glow(depotScreen,PAL.cyan,1.1,18)
 label(depotScreen,Enum.NormalId.Front,'DEPOT • UNLOAD',Color3.new(1,1,1),Enum.Font.GothamBlack)
 local depotPrompt=Instance.new('ProximityPrompt'); depotPrompt.ActionText='Unload'; depotPrompt.ObjectText='Scrapyard Depot'; depotPrompt.HoldDuration=.2; depotPrompt.MaxActivationDistance=14; depotPrompt.RequiresLineOfSight=false; depotPrompt.Parent=depot
-depotPrompt.Triggered:Connect(function(plr) local d=playerData[plr]; if d then d.materials=d.materials or {}; for k,v in pairs(d.carriedMaterials or {}) do d.materials[k]=(d.materials[k] or 0)+v end; d.carriedMaterials={}; d.carriedUnits=0; Notify:FireClient(plr,'SALVAGE STORED • depot inventory updated'); send(plr) end end)
+depotPrompt.Triggered:Connect(function(plr) local d=playerData[plr]; if d then if d.inExpedition then Notify:FireClient(plr,'EXTRACT FIRST • you cannot unload at the safe depot while deployed'); return end; d.materials=d.materials or {}; for k,v in pairs(d.carriedMaterials or {}) do d.materials[k]=(d.materials[k] or 0)+v end; d.carriedMaterials={}; d.carriedUnits=0; Notify:FireClient(plr,'SALVAGE STORED • depot inventory updated'); send(plr) end end)
 -- spawn pads
 local spawnPads={}
 for i,x in ipairs({-14,0,14}) do
@@ -2070,6 +2070,12 @@ local function animateFactoryCycle(plr,name,duration)
  end)
 end
 
+local function isAtOwnFactory(plr)
+ local slot=plr:GetAttribute('FactoryPlot'); local def=slot and plotDefs[slot]
+ local root=plr.Character and plr.Character:FindFirstChild('HumanoidRootPart')
+ return def~=nil and root~=nil and (root.Position-V3(def.x,Y0,def.z)).Magnitude<=100
+end
+
 local function fresh()
  return {materials={Scrap=0,Bolts=0,Copper=0,Rubber=0,Battery=0,Steel=0,Silicon=0,['Heat Alloy']=0,['Power Cell']=0,Titanium=0,['Cryo Circuit']=0,Processor=0,['Plasma Core']=0,['Rare Processor']=0},robots={},activeRobot='Scrapling',baseLevel=1,xp=0,transport='None',packLevel=1,carriedUnits=0,carriedMaterials={},training={Strength=0,Stamina=0,Agility=0},trainingMode=nil,leagueRank=1,leagueWins=0,titanActive=false,factoryMachines={Extractor=false,PartsDropper=false,AssemblyLine=false,UpgradeCradle=false,Refinery=false,ResearchLab=false},factoryRunning={},inExpedition=false}
 end
@@ -2138,11 +2144,13 @@ Action.OnServerInvoke=function(plr,action,arg)
   if root and pad then root.CFrame=pad.CFrame*CF(0,5,0) end
   send(plr); return {ok=true,message='EXTRACTION SUCCESSFUL • loot secured in your factory warehouse'}
  elseif action=='BuyFactoryMachine' then
+  if not isAtOwnFactory(plr) then return {ok=false,message='Return to your own factory plot to purchase machinery'} end
   local def=factoryMachineDefs[arg]; if not def then return {ok=false,message='Unknown factory machine'} end
   d.factoryMachines=d.factoryMachines or fresh().factoryMachines; if d.factoryMachines[arg] then return {ok=false,message='You already own this machine'} end
   local ok,k,v=hasCost(d,def.cost); if not ok then return {ok=false,message='Machine needs '..v..' '..k} end
   spend(d,def.cost); d.factoryMachines[arg]=true; spawnFactoryMachine(plr,arg); send(plr); return {ok=true,message=def.title..' purchased and installed on your factory plot'}
  elseif action=='StartFactoryMachine' then
+  if not isAtOwnFactory(plr) then return {ok=false,message='You must be at your own factory to operate this machine'} end
   local cycles={Extractor={input={Battery=1,Scrap=3},output={Scrap=8,Copper=2}},PartsDropper={input={Steel=4,Copper=2},output={Bolts=8,Steel=2}},Refinery={input={Scrap=10},output={Steel=5,Bolts=5,Copper=3}}}; local cycle=cycles[arg]
   if not cycle or not (d.factoryMachines and d.factoryMachines[arg]) then return {ok=false,message='Purchase this machine first'} end
   d.factoryRunning=d.factoryRunning or {}; if d.factoryRunning[arg] then return {ok=false,message='Machine cycle already running'} end
@@ -2151,6 +2159,7 @@ Action.OnServerInvoke=function(plr,action,arg)
   task.delay(20,function() if plr.Parent and playerData[plr]==d and d.factoryRunning and d.factoryRunning[arg] then for k,v in pairs(cycle.output) do d.materials[k]=(d.materials[k] or 0)+v end; d.factoryRunning[arg]=nil; notify(plr,arg..' cycle complete • materials delivered to depot'); send(plr) end end)
   return {ok=true,message='Machine running • collect output in 20 seconds'}
  elseif action=='CraftRobot' then
+  if not isAtOwnFactory(plr) then return {ok=false,message='Return to your factory assembly line to build a robot'} end
   if not (d.factoryMachines and d.factoryMachines.AssemblyLine) then return {ok=false,message='Purchase the Robot Assembly Line on your factory plot first'} end
   local r=recipes[arg]; if not r then return {ok=false,message='Unknown robot'} end
   if d.assemblyBusy then return {ok=false,message='The conveyor is already assembling '..d.assemblyBusy} end
@@ -2169,6 +2178,7 @@ Action.OnServerInvoke=function(plr,action,arg)
   if d.robots[arg] then d.activeRobot=arg; makeCompanion(plr); send(plr); return {ok=true,message='Equipped '..arg} end
   return {ok=false,message='You have not built that robot yet'}
  elseif action=='UpgradeBase' then
+  if not isAtOwnFactory(plr) then return {ok=false,message='Factory expansions can only be purchased at your own plot'} end
   local nextLevel=d.baseLevel+1; local cost=baseCosts[nextLevel]
   if not cost then return {ok=false,message='Your robot warehouse is fully upgraded'} end
   local ok,k,v=hasCost(d,cost); if not ok then return {ok=false,message='Need '..v..' '..k} end
@@ -2187,12 +2197,13 @@ Action.OnServerInvoke=function(plr,action,arg)
   if d.transport=='Motorbike' then return {ok=false,message='You already own the motorbike'} end
   local cost={Steel=40,Rubber=20,Battery=10}; local ok,k,v=hasCost(d,cost); if not ok then return {ok=false,message='Garage needs '..v..' '..k} end
   spend(d,cost); d.transport='Motorbike'; spawnBike(plr,'Motorbike'); send(plr); return {ok=true,message='Motorbike purchased • faster travel unlocked'}
- elseif action=='DepositLoad' then d.materials=d.materials or {}; for k,v in pairs(d.carriedMaterials or {}) do d.materials[k]=(d.materials[k] or 0)+v end; d.carriedMaterials={}; d.carriedUnits=0; send(plr); return {ok=true,message='Load deposited at the depot • backpack emptied'}
+ elseif action=='DepositLoad' then if d.inExpedition then return {ok=false,message='You must extract at the marked return point to secure expedition loot'} end; d.materials=d.materials or {}; for k,v in pairs(d.carriedMaterials or {}) do d.materials[k]=(d.materials[k] or 0)+v end; d.carriedMaterials={}; d.carriedUnits=0; send(plr); return {ok=true,message='Load deposited at the depot • backpack emptied'}
  elseif action=='UpgradePack' then
   local level=d.packLevel or 1; if level>=5 then return {ok=false,message='Backpack is fully upgraded'} end
   local cost={Scrap=25*level,Bolts=10*level}; local ok,k,v=hasCost(d,cost); if not ok then return {ok=false,message='Backpack upgrade needs '..v..' '..k} end
   spend(d,cost); d.packLevel=level+1; send(plr); return {ok=true,message='Backpack upgraded • capacity increased'}
  elseif action=='UpgradeRobot' then
+  if not isAtOwnFactory(plr) then return {ok=false,message='Robot upgrades must be installed at your own service cradle'} end
   if not (d.factoryMachines and d.factoryMachines.UpgradeCradle) then return {ok=false,message='Purchase the Robot Upgrade Cradle on your factory plot first'} end
   local robot=d.robots[d.activeRobot]; if not robot then return {ok=false,message='No active robot selected'} end
   if (robot.level or 1)>=5 then return {ok=false,message='Robot is fully upgraded'} end
@@ -2212,11 +2223,13 @@ Action.OnServerInvoke=function(plr,action,arg)
   local eh=foe:FindFirstChildOfClass('Humanoid')
   return {ok=true,message='League opponent deployed: '..LEAGUE_NAMES[rank]..' • find it and fight!'}
  elseif action=='RefineScrap' then
+  if not isAtOwnFactory(plr) then return {ok=false,message='Return to your own refinery'} end
   if not (d.factoryMachines and d.factoryMachines.Refinery) then return {ok=false,message='Purchase the Scrap Refinery on your factory plot first'} end
   local cost={Scrap=10}; local ok,k,v=hasCost(d,cost); if not ok then return {ok=false,message='Refinery needs '..v..' '..k} end
   spend(d,cost); d.materials.Steel=(d.materials.Steel or 0)+5; d.materials.Bolts=(d.materials.Bolts or 0)+5; d.materials.Copper=(d.materials.Copper or 0)+3; d.xp+=10
   send(plr); return {ok=true,message='Scrap processed • +5 Steel, +5 Bolts, +3 Copper'}
  elseif action=='Research' then
+  if not isAtOwnFactory(plr) then return {ok=false,message='Research must be performed at your own factory'} end
   if not (d.factoryMachines and d.factoryMachines.ResearchLab) then return {ok=false,message='Purchase the Research Lab on your factory plot first'} end
   local cost={Processor=3,Copper=10}; local ok,k,v=hasCost(d,cost); if not ok then return {ok=false,message='Research needs '..v..' '..k} end
   spend(d,cost); d.xp+=30; send(plr); return {ok=true,message='Research complete • +30 XP'}
