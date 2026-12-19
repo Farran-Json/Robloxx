@@ -240,9 +240,12 @@ end
 local paused=false
 local saved={}
 local function getControls()
- local ok,result=pcall(function()
-  return require(player:WaitForChild('PlayerScripts'):WaitForChild('PlayerModule')):GetControls()
- end)
+ -- Never WaitForChild here: enterPause runs before the menu is shown, so an
+ -- unbounded wait can make the B key appear to do nothing on slower clients.
+ local scripts=player:FindFirstChild('PlayerScripts')
+ local module=scripts and scripts:FindFirstChild('PlayerModule')
+ if not module then return nil end
+ local ok,result=pcall(function() return require(module):GetControls() end)
  return ok and result or nil
 end
 local function sinkInput()
@@ -258,6 +261,8 @@ local function enterPause()
   saved.camType=cam.CameraType; saved.camSubject=cam.CameraSubject; saved.camCF=cam.CFrame; saved.camFocus=cam.Focus
   cam.CameraType=Enum.CameraType.Scriptable; cam.CFrame=saved.camCF
  end
+ -- Explicitly release the mouse for menu buttons; the camera stays frozen.
+ pcall(function() UIS.MouseBehavior=Enum.MouseBehavior.Default; UIS.MouseIconEnabled=true end)
  saved.controls=getControls(); if saved.controls then pcall(function() saved.controls:Disable() end) end
  pcall(sinkInput)
  saved.prompts=PromptService.Enabled; PromptService.Enabled=false
