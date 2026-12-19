@@ -2222,7 +2222,6 @@ local function createFactoryBuildPads(slot)
  local folderPads=Instance.new('Folder'); folderPads.Name='FactoryPurchasePlates'; folderPads.Parent=plot
  -- Show only the next machine in the factory progression. New plates appear after each purchase.
  local order={'HeadLine','Extractor','Refinery','PartsDropper','AssemblyLine','UpgradeCradle','ResearchLab'}
- local owned=playerData
  local owner=nil
  for plr,assigned in pairs(plotAssignments) do if assigned==slot then owner=plr; break end end
  local data=owner and playerData[owner]
@@ -2235,7 +2234,7 @@ local function createFactoryBuildPads(slot)
  if not machine then return end
  local isStarter=machine=='HeadLine'
  local defn=factoryMachineDefs[machine]
- local x,z=def.x,Y0 and def.z+34 or def.z+34
+ local x,z=def.x,def.z+34
  local color=isStarter and RGB(48,210,112) or PAL.gold
  local plate=part(folderPads,'NextBuyPlate_'..machine,V3(18,.8,8),CF(x,Y0+.4,z),color,MAT.Neon)
  plate.TopSurface=Enum.SurfaceType.Smooth; plate.BottomSurface=Enum.SurfaceType.Smooth
