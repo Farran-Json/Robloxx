@@ -149,6 +149,9 @@ end
 refresh=function()
  if not state then return end
  clearBody()
+ if selected~='Overview' and selected~='Expedition' and selected~='Robots' and selected~='Base' and selected~='More' and selected~='Admin' then
+  card('BACK TO MORE','Return to the short main menu.','BACK',function() selected='More'; refresh() end,T.sub)
+ end
  if selected=='Overview' then
   heading('YOUR SCRAPYARD')
   para('BASE LEVEL '..tostring(state.baseLevel or 1)..'   ·   '..tostring(state.xp or 0)..' XP',T.text,22)
@@ -287,7 +290,8 @@ refresh=function()
   card('Fight league','Challenge AI robots and climb the ranks.','OPEN',function() selected='League'; refresh() end,T.warn)
   card('Garage & vehicles','Buy, spawn and store your transport.','OPEN',function() selected='Vehicles'; refresh() end,T.accent)
   card('Regions & resources','See the four world regions and what each contains.','OPEN',function() selected='Biomes'; refresh() end,T.accent)
-  card('Refinery & research','Process scrap and unlock advanced technology.','OPEN',function() selected='Refinery'; refresh() end,T.accent)
+  card('Refinery','Process scrap into useful factory materials.','OPEN',function() selected='Refinery'; refresh() end,T.accent)
+  card('Research lab','Spend processors and copper to unlock technology.','OPEN',function() selected='Research'; refresh() end,T.accent)
  elseif selected=='Admin' then
   heading('OWNER / ADMIN TOOLS')
   if state.isOwner then
