@@ -893,7 +893,10 @@ local function cityProps()
   if i%2==0 then
    local roadY=groundY(sp.x,sp.z)+.04
     local cf=CF(sp.x,roadY,sp.z)*ANG(0,sp.alongZ and PI/2 or 0,0)*ANG(0,RAD(RF(-6,6)),0)
-   if wrecks<18 then wrecks+=1; searchable(propFolder,'Abandoned car',cf,'Car') else Prop.car(propFolder,cf,nil,i%4==0) end
+   -- Keep the central scrapyard approach clear of parked cars and wrecks.
+   if V3(sp.x,0,sp.z).Magnitude>155 then
+    if wrecks<18 then wrecks+=1; searchable(propFolder,'Abandoned car',cf,'Car') else Prop.car(propFolder,cf,nil,i%4==0) end
+   end
   end
  end
  for _,bx in ipairs(BLOCKS) do for _,bz in ipairs(BLOCKS) do
@@ -1042,6 +1045,26 @@ do
  local ll=deco(garage,'GarageLamp',V3(8,.3,1.6),CF(gx,Y0+14.6-3.2,gz),RGB(255,236,200),MAT.SmoothPlastic); glow(ll,RGB(255,232,196),.9,34)
  local bikePrompt=Instance.new('ProximityPrompt'); bikePrompt.ActionText='Browse transport'; bikePrompt.ObjectText='Scrapyard Garage'; bikePrompt.MaxActivationDistance=16; bikePrompt.RequiresLineOfSight=false; bikePrompt.Parent=sign
  bikePrompt.Triggered:Connect(function(plr) OpenGarage:FireClient(plr) end)
+end
+-- Paved service path linking the training gym and garage around the outside of the main works hall.
+do
+ local function pathRun(x1,z1,x2,z2)
+  local dx,dz=x2-x1,z2-z1; local len=math.sqrt(dx*dx+dz*dz)
+  if len<1 then return end
+  local mx,mz=(x1+x2)/2,(z1+z2)/2; local alongX=math.abs(dx)>math.abs(dz)
+  local size=alongX and V3(len,.22,7) or V3(7,.22,len)
+  part(yard,'GymGaragePath',size,CF(mx,Y0+.12,mz),RGB(112,108,96),MAT.Concrete)
+  for _,side in ipairs({-1,1}) do
+   local curb=alongX and V3(len,.28,.45) or V3(.45,.28,len)
+   local ox,oz=alongX and 0 or side*3.7,alongX and side*3.7 or 0
+   part(yard,'PathEdge',curb,CF(mx+ox,Y0+.22,mz+oz),RGB(82,82,74),MAT.Concrete)
+  end
+ end
+ pathRun(-62,-27,-88,-27); pathRun(-88,-27,-88,-86); pathRun(-88,-86,88,-86); pathRun(88,-86,88,-20); pathRun(88,-20,62,-20)
+ for _,p in ipairs({V3(-62,Y0,-27),V3(62,Y0,-20)}) do
+  local cap=deco(yard,'PathMarkerCap',V3(.65,.18,.65),CF(p.X,Y0+1.5,p.Z),RGB(186,158,105),MAT.SmoothPlastic)
+  glow(cap,RGB(186,158,105),.18,7)
+ end
 end
 -- foreman's containers, scrap piles, central totem
 -- Clean arrival court; salvage props sit in marked perimeter bays.
@@ -1806,7 +1829,7 @@ Attack.OnServerEvent:Connect(function(plr,combo)
  if best then
   if best.Parent then best.Parent:SetAttribute('TargetedBy',plr.UserId) end
   local robot=d.robots[d.activeRobot]; local strength=(d.training and d.training.Strength or 0)
-  best:TakeDamage((robot and robot.power or 8)*1.8+(tonumber(combo) or 0)*2+strength*.8)
+  best:TakeDamage(((robot and robot.power or 8)*1.8+(tonumber(combo) or 0)*2+strength*.8)*(d.adminStrength or 1))
  end
 end)
 ------------------------------------------------------------------------------------------
@@ -1828,8 +1851,26 @@ end
 send=function(plr) if playerData[plr] then StateChanged:FireClient(plr,pack(playerData[plr],plr)) end end
 local biomesPublic={}
 for name,b in pairs(biomeInfo) do biomesPublic[name]={level=b.level,desc=b.desc,materials=b.materials} end
+local function applyAdminCharacter(plr)
+ local d=playerData[plr]; local ch=plr.Character; if not d or not ch then return end
+ local hum=ch:FindFirstChildOfClass('Humanoid')
+ if hum then hum.WalkSpeed=16*(d.adminSpeed or 1) end
+ for _,obj in ipairs(ch:GetDescendants()) do
+  if obj:IsA('BasePart') or obj:IsA('Decal') then
+   if d.adminInvisible then
+    if obj:GetAttribute('RSAdminOriginalTransparency')==nil then obj:SetAttribute('RSAdminOriginalTransparency',obj.Transparency) end
+    obj.Transparency=1
+   else
+    local original=obj:GetAttribute('RSAdminOriginalTransparency')
+    if original~=nil then obj.Transparency=original; obj:SetAttribute('RSAdminOriginalTransparency',nil) end
+   end
+  end
+ end
+ if hum then hum.DisplayDistanceType=d.adminInvisible and Enum.HumanoidDisplayDistanceType.None or Enum.HumanoidDisplayDistanceType.Viewer end
+ plr:SetAttribute('RSAdminFly',d.adminFly==true)
+end
 carryCapacity=function(d) return 10+((d.packLevel or 1)-1)*8+((d.transport=='Pushbike') and 18 or ((d.transport=='Motorbike') and 42 or ((d.transport=='Car') and 90 or 0))) end
-pack=function(d,plr) return {materials=d.materials,carriedMaterials=d.carriedMaterials or {},assemblyBusy=d.assemblyBusy,robots=d.robots,activeRobot=d.activeRobot,xp=d.xp,transport=d.transport or 'None',packLevel=d.packLevel or 1,carriedUnits=d.carriedUnits or 0,carryCapacity=carryCapacity(d),training=d.training or {Strength=0,Stamina=0,Agility=0},trainingMode=d.trainingMode,leagueRank=d.leagueRank or 1,leagueWins=d.leagueWins or 0,unlimitedSupplies=d.ownerUnlimitedSupplies==true,isOwner=plr and OWNER_USER_ID~=nil and plr.UserId==OWNER_USER_ID or false,recipes=recipes,baseCosts=baseCosts,biomes=biomesPublic} end
+pack=function(d,plr) return {materials=d.materials,carriedMaterials=d.carriedMaterials or {},assemblyBusy=d.assemblyBusy,robots=d.robots,activeRobot=d.activeRobot,xp=d.xp,transport=d.transport or 'None',packLevel=d.packLevel or 1,carriedUnits=d.carriedUnits or 0,carryCapacity=carryCapacity(d),training=d.training or {Strength=0,Stamina=0,Agility=0},trainingMode=d.trainingMode,leagueRank=d.leagueRank or 1,leagueWins=d.leagueWins or 0,unlimitedSupplies=d.ownerUnlimitedSupplies==true,isOwner=plr and OWNER_USER_ID~=nil and plr.UserId==OWNER_USER_ID or false,adminSpeed=d.adminSpeed or 1,adminStrength=d.adminStrength or 1,adminFly=d.adminFly==true,adminInvisible=d.adminInvisible==true,recipes=recipes,baseCosts=baseCosts,biomes=biomesPublic} end
 local function hasCost(d,c) if d.ownerUnlimitedSupplies then return true end; for k,v in pairs(c) do if (d.materials[k] or 0)<v then return false,k,v end end return true end
 local function spend(d,c) if d.ownerUnlimitedSupplies then return end; for k,v in pairs(c) do d.materials[k]=(d.materials[k] or 0)-v end end
 
@@ -1840,6 +1881,20 @@ Action.OnServerInvoke=function(plr,action,arg)
   if not OWNER_USER_ID or plr.UserId~=OWNER_USER_ID then return {ok=false,message='Owner-only testing setting'} end
   d.ownerUnlimitedSupplies=(arg==true); send(plr)
   return {ok=true,message=d.ownerUnlimitedSupplies and 'TEST MODE ON • crafting and upgrades are free for you' or 'TEST MODE OFF • normal resource costs restored'}
+ elseif action=='AdminSetSpeed' or action=='AdminSetStrength' or action=='AdminSetFly' or action=='AdminSetInvisible' or action=='AdminReset' then
+  if not OWNER_USER_ID or plr.UserId~=OWNER_USER_ID then return {ok=false,message='Owner-only admin tool'} end
+  if action=='AdminSetSpeed' then
+   local v=tonumber(arg); if not ({[1]=true,[1.5]=true,[2.5]=true,[4]=true})[v] then return {ok=false,message='Invalid speed setting'} end
+   d.adminSpeed=v; applyAdminCharacter(plr)
+  elseif action=='AdminSetStrength' then
+   local v=tonumber(arg); if not ({[1]=true,[2]=true,[4]=true,[8]=true})[v] then return {ok=false,message='Invalid strength setting'} end
+   d.adminStrength=v
+  elseif action=='AdminSetFly' then d.adminFly=(arg==true); applyAdminCharacter(plr)
+  elseif action=='AdminSetInvisible' then d.adminInvisible=(arg==true); applyAdminCharacter(plr)
+  else
+   d.ownerUnlimitedSupplies=false; d.adminSpeed=1; d.adminStrength=1; d.adminFly=false; d.adminInvisible=false; applyAdminCharacter(plr)
+  end
+  send(plr); return {ok=true,message='Admin settings updated'}
  elseif action=='CraftRobot' then
   local r=recipes[arg]; if not r then return {ok=false,message='Unknown robot'} end
   if d.assemblyBusy then return {ok=false,message='The conveyor is already assembling '..d.assemblyBusy} end
@@ -1973,7 +2028,7 @@ local function onPlayer(plr)
  for _,robot in pairs(d.robots) do robot.level=math.max(1,tonumber(robot.level) or 1); robot.power=tonumber(robot.power) or 8 end
  d.packLevel=d.packLevel or 1; d.carriedUnits=d.carriedUnits or 0; d.carriedMaterials=d.carriedMaterials or {}
  d.packLevel=d.packLevel or 1; d.carriedUnits=d.carriedUnits or 0; d.carriedMaterials=d.carriedMaterials or {}; d.assemblyBusy=nil
- d.training=d.training or {Strength=0,Stamina=0,Agility=0}; d.leagueRank=d.leagueRank or 1; d.leagueWins=d.leagueWins or 0; d.trainingMode=nil
+ d.training=d.training or {Strength=0,Stamina=0,Agility=0}; d.leagueRank=d.leagueRank or 1; d.leagueWins=d.leagueWins or 0; d.trainingMode=nil; d.adminSpeed=1; d.adminStrength=1; d.adminFly=false; d.adminInvisible=false
  playerData[plr]=d
  spawnCounter+=1; local pad=spawnPads[(spawnCounter%3)+1]
  local function placeCharacter(ch)
