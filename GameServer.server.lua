@@ -1062,7 +1062,8 @@ do
  end
  pathRun(-62,-27,-88,-27); pathRun(-88,-27,-88,-86); pathRun(-88,-86,88,-86); pathRun(88,-86,88,-20); pathRun(88,-20,62,-20); pathRun(62,-20,62,-31)
  for _,p in ipairs({V3(-62,Y0,-27),V3(62,Y0,-20)}) do
-  local cap=deco(yard,'PathMarkerCap',V3(.65,.18,.65),CF(p.X,Y0+1.5,p.Z),RGB(186,158,105),MAT.SmoothPlastic)
+  part(yard,'PathMarkerPost',V3(.45,1.3,.45),CF(p.X,Y0+.65,p.Z),RGB(105,98,82),MAT.Metal)
+  local cap=deco(yard,'PathMarkerCap',V3(.65,.18,.65),CF(p.X,Y0+1.35,p.Z),RGB(186,158,105),MAT.SmoothPlastic)
   glow(cap,RGB(186,158,105),.18,7)
  end
 end
@@ -2034,7 +2035,7 @@ local function onPlayer(plr)
  local function placeCharacter(ch)
   plr:SetAttribute('MenuPaused',nil); pausedAt[plr]=nil
   local root=ch:WaitForChild('HumanoidRootPart',8)
-  if root then task.wait(.2); root.Anchored=false; root.CFrame=pad.CFrame*CF(0,5,0)*ANG(0,PI,0) end
+  if root then task.wait(.2); root.Anchored=false; root.CFrame=pad.CFrame*CF(0,5,0)*ANG(0,PI,0); applyAdminCharacter(plr) end
  end
  plr.CharacterAdded:Connect(placeCharacter)
  if plr.Character then task.spawn(placeCharacter,plr.Character) end
