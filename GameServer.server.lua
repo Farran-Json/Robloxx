@@ -518,7 +518,7 @@ local function furnish(m,frame,kind,k,fh,X,Z)
  elseif kind=='Cafe' then
   -- Cafe/restaurant layout with dining tables, chairs and a working service area.
   for i=0,2 do
-   local x=bx0+5+i*9
+   local x=bx0+3+i*6
    P('CafeTable',V3(4.5,2.8,4.5),x,fy+1.4,-Z+8,RGB(112,78,52),MAT.Wood)
    for _,o in ipairs({{-3,0},{3,0},{0,-3},{0,3}}) do
     P('CafeChair',V3(1.6,2,1.6),x+o[1],fy+1,-Z+8+o[2],RGB(74,58,46),MAT.Wood)
