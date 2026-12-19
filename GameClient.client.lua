@@ -229,62 +229,76 @@ end
 
 ------------------------------------------------------------------------------------------
 -- PAUSE CONTROLLER
--- Opening a menu really stops the game for you:
---  * camera is frozen (Scriptable) so the mouse cannot turn the view
---  * movement controls are disabled and movement keys are swallowed
---  * your character is anchored (locally and by the server), shielded, and enemies ignore you
---  * proximity prompts and clicks cannot reach the world
--- Every restore step is wrapped so one failure can never leave you stuck.
-------------------------------------------------------------------------------------------
+-- No PlayerModule dependency: the menu must still open even if Roblox's control
+-- module is late, replaced, or unavailable. Input is sunk and the camera is frozen.
 local paused=false
 local saved={}
-local function getControls()
- local ok,result=pcall(function()
-  return require(player:WaitForChild('PlayerScripts'):WaitForChild('PlayerModule')):GetControls()
- end)
- return ok and result or nil
-end
 local function sinkInput()
  local function sink() return Enum.ContextActionResult.Sink end
  CAS:BindActionAtPriority('RobotScavenger_PauseSink',sink,false,Enum.ContextActionPriority.High.Value+100,
-  Enum.KeyCode.W,Enum.KeyCode.A,Enum.KeyCode.S,Enum.KeyCode.D,Enum.KeyCode.Up,Enum.KeyCode.Down,Enum.KeyCode.Left,Enum.KeyCode.Right,
-  Enum.KeyCode.Space,Enum.KeyCode.LeftShift,Enum.KeyCode.Thumbstick1,Enum.KeyCode.ButtonA)
+  Enum.KeyCode.W,Enum.KeyCode.A,Enum.KeyCode.S,Enum.KeyCode.D,
+  Enum.KeyCode.Up,Enum.KeyCode.Down,Enum.KeyCode.Left,Enum.KeyCode.Right,
+  Enum.KeyCode.Space,Enum.KeyCode.LeftShift,Enum.KeyCode.RightShift,
+  Enum.KeyCode.E,Enum.KeyCode.F,Enum.KeyCode.Q,Enum.KeyCode.R,
+  Enum.KeyCode.Thumbstick1,Enum.KeyCode.ButtonA,Enum.KeyCode.ButtonL2,Enum.KeyCode.ButtonR2)
 end
 local function enterPause()
- if paused then return end; paused=true
+ if paused then return end
+ paused=true
  local cam=workspace.CurrentCamera
  if cam then
-  saved.camType=cam.CameraType; saved.camSubject=cam.CameraSubject; saved.camCF=cam.CFrame; saved.camFocus=cam.Focus
-  cam.CameraType=Enum.CameraType.Scriptable; cam.CFrame=saved.camCF
+  saved.camType=cam.CameraType; saved.camSubject=cam.CameraSubject
+  saved.camCF=cam.CFrame; saved.camFocus=cam.Focus
+  cam.CameraType=Enum.CameraType.Scriptable
  end
- saved.controls=getControls(); if saved.controls then pcall(function() saved.controls:Disable() end) end
- pcall(sinkInput)
- saved.prompts=PromptService.Enabled; PromptService.Enabled=false
- local ch=player.Character; saved.root=ch and ch:FindFirstChild('HumanoidRootPart')
- if saved.root then pcall(function() saved.root.AssemblyLinearVelocity=V3(0,0,0); saved.root.AssemblyAngularVelocity=V3(0,0,0); saved.root.Anchored=true end) end
+ saved.mouseBehavior=UIS.MouseBehavior; saved.mouseIcon=UIS.MouseIconEnabled
+ saved.prompts=PromptService.Enabled
+ UIS.MouseBehavior=Enum.MouseBehavior.Default; UIS.MouseIconEnabled=true
+ PromptService.Enabled=false
+ sinkInput()
+ local ch=player.Character
+ saved.root=ch and ch:FindFirstChild('HumanoidRootPart')
+ saved.rootWasAnchored=saved.root and saved.root.Anchored
+ if saved.root then
+  saved.root.AssemblyLinearVelocity=V3(0,0,0)
+  saved.root.AssemblyAngularVelocity=V3(0,0,0)
+  saved.root.Anchored=true
+ end
+ local hum=ch and ch:FindFirstChildOfClass('Humanoid')
+ if hum then hum:Move(V3(0,0,0),false) end
  if SetPaused then SetPaused:FireServer(true) end
  RunService:BindToRenderStep('RobotScavenger_PauseFreeze',Enum.RenderPriority.Camera.Value+20,function()
-  local c=workspace.CurrentCamera
-  if c and saved.camCF then c.CameraType=Enum.CameraType.Scriptable; c.CFrame=saved.camCF; if saved.camFocus then c.Focus=saved.camFocus end end
+  local current=workspace.CurrentCamera
+  if current and saved.camCF then
+   current.CameraType=Enum.CameraType.Scriptable
+   current.CFrame=saved.camCF
+   if saved.camFocus then current.Focus=saved.camFocus end
+  end
  end)
 end
 local function exitPause()
- if not paused then return end; paused=false
+ if not paused then return end
+ paused=false
  pcall(function() RunService:UnbindFromRenderStep('RobotScavenger_PauseFreeze') end)
  pcall(function() CAS:UnbindAction('RobotScavenger_PauseSink') end)
- pcall(function() PromptService.Enabled=(saved.prompts~=false) end)
- pcall(function()
-  local cam=workspace.CurrentCamera
-  if cam then
-   cam.CameraType=Enum.CameraType.Custom
-   local ch=player.Character; local hum=ch and ch:FindFirstChildOfClass('Humanoid')
-   if hum then cam.CameraSubject=hum elseif saved.camSubject and saved.camSubject.Parent then cam.CameraSubject=saved.camSubject end
-  end
- end)
- pcall(function() local ch=player.Character; local root=ch and ch:FindFirstChild('HumanoidRootPart'); if root then root.Anchored=false end end)
- if saved.controls then pcall(function() saved.controls:Enable() end) end
+ pcall(function() PromptService.Enabled=saved.prompts~=false end)
+ local ch=player.Character
+ local root=ch and ch:FindFirstChild('HumanoidRootPart')
+ if root then
+  root.Anchored=(saved.root==root and saved.rootWasAnchored==true) or false
+  root.AssemblyLinearVelocity=V3(0,0,0)
+  root.AssemblyAngularVelocity=V3(0,0,0)
+ end
+ local cam=workspace.CurrentCamera
+ if cam then
+  cam.CameraType=saved.camType or Enum.CameraType.Custom
+  local hum=ch and ch:FindFirstChildOfClass('Humanoid')
+  if hum then cam.CameraSubject=hum
+  elseif saved.camSubject and saved.camSubject.Parent then cam.CameraSubject=saved.camSubject end
+ end
  if SetPaused then SetPaused:FireServer(false) end
- pcall(function() UIS.MouseBehavior=Enum.MouseBehavior.LockCenter; UIS.MouseIconEnabled=false end)
+ UIS.MouseBehavior=Enum.MouseBehavior.LockCenter
+ UIS.MouseIconEnabled=false
  saved={}
 end
 
@@ -309,10 +323,18 @@ end
 local function toggle() if menuOpen then setMenuOpen(false) else show() end end
 openButton.MouseButton1Click:Connect(toggle); closeBtn.MouseButton1Click:Connect(function() setMenuOpen(false) end)
 if SetPaused then SetPaused.OnClientEvent:Connect(function(on) if on==false and menuOpen then setMenuOpen(false) end end) end
-player.CharacterAdded:Connect(function() if menuOpen then setMenuOpen(false) end end)
+player.CharacterAdded:Connect(function()
+ if menuOpen then
+  -- Respawning replaces the anchored root; release the menu cleanly.
+  setMenuOpen(false)
+ end
+end)
 
 UIS.InputBegan:Connect(function(input,processed)
- if input.KeyCode==Enum.KeyCode.Escape and menuOpen then setMenuOpen(false); return end
+ if menuOpen then
+  if input.KeyCode==Enum.KeyCode.Escape then setMenuOpen(false) end
+  return
+ end
  if processed then return end
  if input.KeyCode==Enum.KeyCode.B then toggle() end
 end)
