@@ -1484,7 +1484,7 @@ makeEnemy=function(biome,pos)
     local moving=false
     if atk then
      atk.t+=dt
-     if not atk.hit and atk.t>=.5 then atk.hit=true; if tph and tph.Parent and td<reach*1.7 then tph:TakeDamage(st.damage) end end
+     if not atk.hit and atk.t>=.5 then atk.hit=true; if tph and tph.Parent and td<reach*1.7 then local owner=tp and state(tp); local stamina=owner and owner.training and owner.training.Stamina or 0; tph:TakeDamage(math.max(1,st.damage*(1-math.min(.45,stamina*.004))) ) end end
      if atk.t>=.95 then atk=nil end
     elseif tr and td<88 then
      local dir=V3(tr.Position.X-cur.X,0,tr.Position.Z-cur.Z)
