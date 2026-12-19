@@ -1684,7 +1684,27 @@ local function spawnOwnerTitan(plr)
  return true
 end
 
+local function spawnHeadlessIncubator(plr)
+ local slot=plr:GetAttribute('FactoryPlot'); local plot=slot and plotModels[slot]; local def=slot and plotDefs[slot]
+ if not plot or not def then return end
+ local old=plot:FindFirstChild('IncubatorRobot_'..plr.UserId); if old then old:Destroy() end
+ local model=Instance.new('Model'); model.Name='IncubatorRobot_'..plr.UserId; model.Parent=plot
+ local rig,core=buildRobot(model,'Scrapling',false); model.PrimaryPart=core
+ for i=#rig.items,1,-1 do
+  local item=rig.items[i]
+  if item.g=='Head' then item.p:Destroy(); table.remove(rig.items,i) end
+ end
+ local rootCF=CF(def.x,Y0+FEET*rig.s+1.1,def.z+12)
+ rig:pose(rootCF,{})
+ local socket=part(model,'ExposedHeadSocket',V3(1.5,.55,1.5),rootCF*CF(0,2.65*rig.s,0),PAL.cyan,MAT.Neon); socket.CanCollide=false; glow(socket,PAL.cyan,1.1,14)
+ local sign=part(model,'IncubatorStatus',V3(13,1.8,.35),CF(def.x,Y0+14,def.z+12),PAL.ink,MAT.Metal)
+ label(sign,Enum.NormalId.Back,'HEAD REQUIRED  •  CHOOSE A BRAIN',PAL.cyan,Enum.Font.GothamBlack)
+end
+
 local function makeCompanion(plr)
+ local incubator=plotModels[plr:GetAttribute('FactoryPlot') or 0]
+ incubator=incubator and incubator:FindFirstChild('IncubatorRobot_'..plr.UserId)
+ if incubator then incubator:Destroy() end
  local existing=companionFolder:FindFirstChild('Companion_'..plr.UserId); if existing then existing:Destroy() end
  local d=state(plr); if not d or d.brainType=='Unassigned' or not (d.robots and d.robots.Scrapling) then return nil end
  local styleName=(d and STYLES[d.activeRobot]) and d.activeRobot or 'Scrapling'
@@ -2309,7 +2329,7 @@ local function onPlayer(plr)
  end
  plr.CharacterAdded:Connect(placeCharacter)
  if plr.Character then task.spawn(placeCharacter,plr.Character) end
- refreshSharedBase(); if d.brainType~='Unassigned' then makeCompanion(plr) end
+ refreshSharedBase(); if d.brainType~='Unassigned' then makeCompanion(plr) else spawnHeadlessIncubator(plr) end
  if d.transport and d.transport~='None' then spawnBike(plr,d.transport) end
  send(plr)
 end
