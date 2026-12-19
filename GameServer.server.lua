@@ -1963,10 +1963,10 @@ end)
 -- PLAYERS: join, spawn, save
 ------------------------------------------------------------------------------------------
 local spawnCounter=0
-local function savePlayer(plr) local d=playerData[plr]; if d and STORE then pcall(function() STORE:SetAsync('u'..plr.UserId,d) end) end end
+local function savePlayer(plr) local d=playerData[plr]; if d then d.ownerUnlimitedSupplies=nil; if STORE then pcall(function() STORE:SetAsync('u'..plr.UserId,d) end) end end end
 local function onPlayer(plr)
  if playerData[plr] then return end
- local d=fresh()
+ local d=fresh(); d.ownerUnlimitedSupplies=nil
  if STORE then local ok,saved=pcall(function() return STORE:GetAsync('u'..plr.UserId) end); if ok and type(saved)=='table' then for k,v in pairs(saved) do d[k]=v end end end
  for material,amount in pairs(d.materials) do if type(amount)=='number' and amount>120 then d.materials[material]=120 end end
  if not d.robots.Scrapling then d.robots.Scrapling={power=8,level=1} end
