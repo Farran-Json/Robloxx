@@ -1137,7 +1137,7 @@ local function assignPlayerPlot(plr)
  if plotAssignments[plr] then return plotSpawnPads[plotAssignments[plr]] end
  for i=1,#plotDefs do
   local occupied=false; for owner,slot in pairs(plotAssignments) do if slot==i and owner.Parent then occupied=true end end
-  if not occupied then plotAssignments[plr]=i; plr:SetAttribute('FactoryPlot',i); return plotSpawnPads[i] end
+  if not occupied then plotAssignments[plr]=i; plr:SetAttribute('FactoryPlot',i); local d=playerData[plr]; if d and renderFactoryMachine then for machine,owned in pairs(d.factoryMachines or {}) do if owned then renderFactoryMachine(plr,machine) end end end; return plotSpawnPads[i] end
  end
  plr:SetAttribute('FactoryPlot',0)
  return nil
