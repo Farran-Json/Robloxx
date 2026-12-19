@@ -354,6 +354,7 @@ local function show()
 end
 local function toggle() if menuOpen then setMenuOpen(false) else show() end end
 local driveThrottle,driveSteer=0,0
+local function drivingSeat() local ch=player.Character; local hum=ch and ch:FindFirstChildOfClass('Humanoid'); local seat=hum and hum.SeatPart; return seat and seat.Name=='DriveSeat' end
 local function sendDrive() if DriveBike then DriveBike:FireServer(driveThrottle,driveSteer) end end
 task.spawn(function()
  while true do
@@ -365,7 +366,6 @@ task.spawn(function()
   elseif driveThrottle~=0 or driveSteer~=0 then driveThrottle=0; driveSteer=0; sendDrive() end
  end
 end)
-local function drivingSeat() local ch=player.Character; local hum=ch and ch:FindFirstChildOfClass('Humanoid'); local seat=hum and hum.SeatPart; return seat and seat.Name=='DriveSeat' end
 UIS.InputBegan:Connect(function(input,processed)
  if menuOpen or not drivingSeat() then return end
  local k=input.KeyCode
