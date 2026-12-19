@@ -1488,12 +1488,15 @@ local function spawnBike(plr,kind)
  local spawnPos=charRoot and (charRoot.CFrame*CF(7,0,-8)).Position or V3(0,3,-8)
  local yaw=charRoot and RAD(charRoot.Orientation.Y) or 0
  local moto=(kind=='Motorbike')
+ local wheelRadius=moto and 1.25 or 1.05
  local model=Instance.new('Model'); model.Name=tostring(plr.UserId); model.Parent=vehicleFolder
  local body=moto and RGB(214,92,42) or RGB(70,128,150)
- -- Keep the chassis upright and low. The invisible undertray is the only
- -- ground-contact surface; the wheels are visual, so they cannot lever the
- -- narrow motorcycle over when it spawns or crosses uneven geometry.
- local root=part(model,'BikeFrame',V3(2.2,.8,5.8),CF(spawnPos+V3(0,2.5,0))*ANG(0,yaw,0),PAL.darkSteel,MAT.Metal,false)
+ -- Place the wheel bottoms on the actual terrain height, not at the
+ -- character's hip height. Character height varies with spawn/animation,
+ -- which was causing every owned vehicle to appear buried or floating.
+ local floorY=groundY(spawnPos.X,spawnPos.Z)
+ local rootY=floorY+wheelRadius+.12
+ local root=part(model,'BikeFrame',V3(2.2,.8,5.8),CF(spawnPos.X,rootY,spawnPos.Z)*ANG(0,yaw,0),PAL.darkSteel,MAT.Metal,false)
  root.CanCollide=false; root.Massless=false; model.PrimaryPart=root
  local function welded(name,size,offset,color,mat,shape,rot)
   local p=part(model,name,size,root.CFrame*CF(offset)*(rot or CF()),color,mat,false)
@@ -1502,14 +1505,13 @@ local function spawnBike(plr,kind)
   local w=Instance.new('WeldConstraint'); w.Part0=root; w.Part1=p; w.Parent=root
   return p
  end
- local undertray=part(model,'GroundStabilizer',V3(2.6,.28,4.8),root.CFrame*CF(0,-1.55,0),PAL.darkSteel,MAT.Metal,false)
+ local undertray=part(model,'GroundStabilizer',V3(2.6,.28,4.8),root.CFrame*CF(0,-wheelRadius+.1,0),PAL.darkSteel,MAT.Metal,false)
  undertray.Transparency=1; undertray.CanCollide=true; undertray.Massless=true
  local uw=Instance.new('WeldConstraint'); uw.Part0=root; uw.Part1=undertray; uw.Parent=root
  welded('RiderSeat',V3(1.65,.42,2.3),V3(0,1.12,.55),PAL.ink,MAT.Fabric)
  local vs=Instance.new('VehicleSeat'); vs.Name='DriveSeat'; vs.Size=V3(1.8,.7,1.8)
  vs.CFrame=root.CFrame*CF(0,1.25,.45); vs.Transparency=1; vs.CanCollide=false; vs.Massless=true; vs.Parent=model
  local sw=Instance.new('WeldConstraint'); sw.Part0=root; sw.Part1=vs; sw.Parent=root
- local wheelRadius=moto and 1.25 or 1.05
  local wheelWidth=moto and .72 or .5
  for _,z in ipairs({-2.15,2.15}) do
   local tyre=welded((z<0) and 'FrontWheel' or 'RearWheel',V3(wheelWidth,wheelRadius*2,wheelRadius*2),V3(0,-.12,z),PAL.ink,MAT.Rubber,Enum.PartType.Cylinder)
