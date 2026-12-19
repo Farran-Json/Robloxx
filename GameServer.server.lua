@@ -1700,8 +1700,8 @@ local function spawnBike(plr,kind)
    local occupant=vs.Occupant
    local throttle=0; local steer=0
    if occupant and occupant.Parent==plr.Character and not plr:GetAttribute('MenuPaused') then
-    throttle=vs.ThrottleFloat; steer=vs.SteerFloat
-   end
+    local input=bikeInput[plr]; throttle=input and input.throttle or vs.ThrottleFloat; steer=input and input.steer or vs.SteerFloat
+   else bikeInput[plr]=nil end
    local current=root.AssemblyLinearVelocity
    if math.abs(throttle)>.02 then
     local maxSpeed=throttle>0 and speed or speed*.42
@@ -1804,6 +1804,16 @@ Action.OnServerInvoke=function(plr,action,arg)
   if d.transport=='Motorbike' then return {ok=false,message='You already own the motorbike'} end
   local cost={Steel=40,Rubber=20,Battery=10}; local ok,k,v=hasCost(d,cost); if not ok then return {ok=false,message='Garage needs '..v..' '..k} end
   spend(d,cost); d.transport='Motorbike'; spawnBike(plr,'Motorbike'); send(plr); return {ok=true,message='Motorbike purchased • faster travel unlocked'}
+ elseif action=='DepositLoad' then d.carriedUnits=0; send(plr); return {ok=true,message='Load deposited at the depot • backpack emptied'}
+ elseif action=='UpgradePack' then
+  local level=d.packLevel or 1; if level>=5 then return {ok=false,message='Backpack is fully upgraded'} end
+  local cost={Scrap=25*level,Bolts=10*level}; local ok,k,v=hasCost(d,cost); if not ok then return {ok=false,message='Backpack upgrade needs '..v..' '..k} end
+  spend(d,cost); d.packLevel=level+1; send(plr); return {ok=true,message='Backpack upgraded • capacity increased'}
+ elseif action=='UpgradeRobot' then
+  local robot=d.robots[d.activeRobot]; if not robot then return {ok=false,message='No active robot selected'} end
+  if (robot.level or 1)>=5 then return {ok=false,message='Robot is fully upgraded'} end
+  local level=robot.level or 1; local cost={Steel=15*level,Copper=10*level,Processor=2*level}; local ok,k,v=hasCost(d,cost); if not ok then return {ok=false,message='Upgrade machine needs '..v..' '..k} end
+  spend(d,cost); robot.level=level+1; robot.power=(robot.power or 8)+6*level; makeCompanion(plr); send(plr); return {ok=true,message=d.activeRobot..' upgraded to Mk '..robot.level}
  elseif action=='StartTraining' then
   local modes={['Punch bag']='Strength',['Weight training']='Strength',['Agility treadmill']='Agility'}
   if not modes[arg] then return {ok=false,message='Unknown training station'} end
@@ -1888,6 +1898,7 @@ local function onPlayer(plr)
  if STORE then local ok,saved=pcall(function() return STORE:GetAsync('u'..plr.UserId) end); if ok and type(saved)=='table' then for k,v in pairs(saved) do d[k]=v end end end
  if UNLIMITED_SUPPLIES then for material in pairs(d.materials) do d.materials[material]=999999 end end
  if not d.robots.Scrapling then d.robots.Scrapling={power=8,level=1} end
+ d.packLevel=d.packLevel or 1; d.carriedUnits=d.carriedUnits or 0
  d.training=d.training or {Strength=0,Stamina=0,Agility=0}; d.leagueRank=d.leagueRank or 1; d.leagueWins=d.leagueWins or 0; d.trainingMode=nil
  playerData[plr]=d
  spawnCounter+=1; local pad=spawnPads[(spawnCounter%3)+1]
