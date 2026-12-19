@@ -151,6 +151,9 @@ refresh=function()
   heading('YOUR SCRAPYARD')
   para('Base level '..state.baseLevel..'   ·   '..state.xp..' XP   ·   Active robot: '..state.activeRobot,T.text,22)
   para('Your personal factory plot is a safe home. Build production lines, customise your companion and prepare for expeditions. The ScrapDome is the public fight landmark.',nil,46)
+  local plotPositions={{0,-520},{495,-160},{305,420},{-305,420},{-495,-160}}
+  local myPlot=plotPositions[tonumber(player:GetAttribute('FactoryPlot')) or 1] or plotPositions[1]
+  card('Return to your factory','Go back to your protected plot to unload, build machines and work on your companion.','FACTORY',function() teleportTo(myPlot[1],myPlot[2]) end,T.accent)
   card('Start a salvage expedition','Deploy into the open world, recover materials and extract before you are destroyed.','DEPLOY',function() act('DeployExpedition',nil,function() setMenuOpen(false) end) end,RGB(210,148,76))
   card('Visit the ScrapDome','The central community arena is the place for robot fight nights and PvP matches.','ARENA',function() teleportTo(0,8) end,T.accent)
  elseif selected=='Expedition' then
