@@ -98,7 +98,7 @@ local body=make('ScrollingFrame',{Position=UDim2.fromOffset(210,84),Size=UDim2.n
 corner(body,10); make('UIPadding',{PaddingTop=UDim.new(0,14),PaddingBottom=UDim.new(0,14),PaddingLeft=UDim.new(0,14),PaddingRight=UDim.new(0,14)},body)
 make('UIListLayout',{Padding=UDim.new(0,10),SortOrder=Enum.SortOrder.LayoutOrder},body)
 
-local tabs={'Overview','Inventory','Robots','Crafting','Base','Vehicles','Refinery','Research','Biomes'}
+local tabs={'Overview','Inventory','Robots','Crafting','Base','Training','League','Vehicles','Refinery','Research','Biomes'}
 local tabButtons={}
 local order=0
 local function nextOrder() order+=1; return order end
@@ -203,6 +203,30 @@ refresh=function()
   heading('RESEARCH & DEVELOPMENT')
   para('Spend processors and copper to develop new manufacturing knowledge and earn research XP.',nil,30)
   card('Research robot systems','Cost: 3 Processors + 10 Copper','Research',function() act('Research') end,RGB(170,130,236))
+ elseif selected=='Training' then
+  heading('ROBOT TRAINING GYM')
+  para('Choose an exercise. Your companion will keep training automatically until you press STOP. Training improvements are saved with your robot.',nil,46)
+  local tr=state.training or {Strength=0,Stamina=0,Agility=0}
+  para('STRENGTH  '..tostring(tr.Strength or 0)..' / 100     STAMINA  '..tostring(tr.Stamina or 0)..' / 100     AGILITY  '..tostring(tr.Agility or 0)..' / 100',T.accent,30)
+  local active=state.trainingMode
+  local function trainButton(title,mode,desc,color)
+   card(title,desc,active==mode and 'STOP' or 'START',function() act(active==mode and 'StopTraining' or 'StartTraining',active==mode and nil or mode) end,color)
+  end
+  trainButton('Punch bag','Punch bag','Continuous punching practice • builds strength and damage.',RGB(210,82,82))
+  trainButton('Weight training','Weight training','Automatic lifting reps • builds strength and stamina.',RGB(120,160,210))
+  trainButton('Agility treadmill','Agility treadmill','Continuous footwork drills • builds agility and stamina.',RGB(90,190,150))
+  if active then para('CURRENTLY TRAINING: '..string.upper(active)..'  ·  press STOP to finish.',T.good,28) else para('GYM IDLE  ·  select an exercise to begin.',T.sub,24) end
+ elseif selected=='League' then
+  heading('ROBOT FIGHT LEAGUE')
+  local rank=math.clamp(tonumber(state.leagueRank) or 1,1,5)
+  local names={'Rookie Scrapper','Desert Challenger','Cryo Enforcer','Inferno Champion','Grand Shogun'}
+  para('Wins: '..tostring(state.leagueWins or 0)..'    Current rank: '..rank..' / 5',T.accent,28)
+  para('Challenge the next AI opponent, defeat it in combat, and earn promotion. Opponents become tougher as you climb.',nil,42)
+  for i,name in ipairs(names) do
+   local status=i<rank and 'DEFEATED' or (i==rank and 'NEXT CHALLENGE' or 'LOCKED')
+   card('RANK '..i..'  ·  '..name,status,i==rank and 'CHALLENGE' or nil,i==rank and function() act('ChallengeLeague') end,nil,i>rank)
+  end
+  if rank>=5 then para('TOP RANK REACHED  ·  GRAND SHOGUN',T.good,28) end
  elseif selected=='Biomes' then
   heading('REGIONAL THREAT & RESOURCES')
   local regions={{'Earthlands','Easy  ·  Level 1  ·  Ashigaru Scrappers','Scrap, bolts, copper, rubber, batteries',RGB(112,190,96)},{'Sandlands','Moderate  ·  Level 2  ·  Desert Ronin','Silicon, heat alloy, power cells',RGB(238,184,92)},
