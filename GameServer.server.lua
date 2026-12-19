@@ -997,6 +997,7 @@ do
   prompt.Triggered:Connect(function(plr) OpenStation:FireClient(plr,'Training') end)
  end
  local board=G('LeagueBoard',V3(12,8,.7),0,5,-96,RGB(35,48,56),MAT.Metal)
+ label(board,Enum.NormalId.Back,'ROBOT FIGHT LEAGUE',PAL.gold,Enum.Font.GothamBlack)
  local pp=Instance.new('ProximityPrompt'); pp.ActionText='View ranks'; pp.ObjectText='Robot Fight League'; pp.HoldDuration=.15; pp.MaxActivationDistance=14; pp.RequiresLineOfSight=false; pp.Parent=board
  pp.Triggered:Connect(function(plr) OpenStation:FireClient(plr,'League') end)
 end
@@ -1867,7 +1868,7 @@ local function onPlayer(plr)
  if STORE then local ok,saved=pcall(function() return STORE:GetAsync('u'..plr.UserId) end); if ok and type(saved)=='table' then for k,v in pairs(saved) do d[k]=v end end end
  if UNLIMITED_SUPPLIES then for material in pairs(d.materials) do d.materials[material]=999999 end end
  if not d.robots.Scrapling then d.robots.Scrapling={power=8,level=1} end
- d.training=d.training or {Strength=0,Stamina=0,Agility=0}; d.leagueRank=d.leagueRank or 1; d.leagueWins=d.leagueWins or 0
+ d.training=d.training or {Strength=0,Stamina=0,Agility=0}; d.leagueRank=d.leagueRank or 1; d.leagueWins=d.leagueWins or 0; d.trainingMode=nil
  playerData[plr]=d
  spawnCounter+=1; local pad=spawnPads[(spawnCounter%3)+1]
  local function placeCharacter(ch)
