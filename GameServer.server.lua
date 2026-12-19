@@ -991,7 +991,7 @@ end
 -- BASE GYM: interactive robot training room and fight league board.
 do
  local gym=Instance.new('Model'); gym.Name='RobotTrainingGym'; gym.Parent=yard
- local function G(n,size,x,y,z,col,mat) return part(gym,n,size,CF(x-62,Y0+y,z+16),col,mat) end
+ local function G(n,size,x,y,z,col,mat) return part(gym,n,size,CF(x-140,Y0+y,z-49),col,mat) end
  G('GymFloor',V3(42,.5,34),0,.25,-61,RGB(48,54,60),MAT.DiamondPlate)
  G('GymBackWall',V3(42,12,1),0,6,-78,RGB(62,70,76),MAT.Metal)
  G('GymLeftWall',V3(1,12,34),-21,6,-61,RGB(62,70,76),MAT.Metal)
@@ -1027,7 +1027,7 @@ end
 -- garage
 local garage=Instance.new('Model'); garage.Name='ScrapyardGarage'; garage.Parent=yard
 do
- local gx,gz=62,-42
+ local gx,gz=140,-110
  part(garage,'GarageFloor',V3(34,.3,22),CF(gx,Y0+.15,gz),RGB(70,70,66),MAT.Concrete)
  part(garage,'GarageBack',V3(35,16,1.6),CF(gx,Y0+8,gz-11),PAL.steel,MAT.CorrodedMetal)
  part(garage,'GarageLeft',V3(1.6,16,22),CF(gx-17.2,Y0+8,gz),PAL.steel,MAT.CorrodedMetal)
@@ -1058,7 +1058,7 @@ do
    part(yard,'PathEdge',curb,CF(mx+ox,Y0+.22,mz+oz),RGB(82,82,74),MAT.Concrete)
   end
  end
- pathRun(-62,-27,-88,-27); pathRun(-88,-27,-88,-86); pathRun(-88,-86,88,-86); pathRun(88,-86,88,-20); pathRun(88,-20,62,-20); pathRun(62,-20,62,-31)
+ pathRun(-140,-110,-140,-150); pathRun(-140,-150,140,-150); pathRun(140,-150,140,-110)
  for _,p in ipairs({V3(-62,Y0,-27),V3(62,Y0,-20)}) do
   part(yard,'PathMarkerPost',V3(.45,1.3,.45),CF(p.X,Y0+.65,p.Z),RGB(105,98,82),MAT.Metal)
   local cap=deco(yard,'PathMarkerCap',V3(.65,.18,.65),CF(p.X,Y0+1.35,p.Z),RGB(186,158,105),MAT.SmoothPlastic)
