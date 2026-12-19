@@ -17,7 +17,10 @@ local Notify=rem:WaitForChild('Notify'); local Attack=rem:WaitForChild('Attack')
 local SetPaused=rem:WaitForChild('SetPaused',8) -- nil only if an old server script is still installed
 local DriveBike=rem:WaitForChild('DriveBike',8)
 
-player.CameraMode=Enum.CameraMode.LockFirstPerson
+-- Third-person camera keeps the mouse usable for on-screen controls and interaction prompts.
+player.CameraMode=Enum.CameraMode.Classic
+player.CameraMinZoomDistance=7
+player.CameraMaxZoomDistance=18
 
 local V3,CF,RGB,ANG=Vector3.new,CFrame.new,Color3.fromRGB,CFrame.Angles
 local PI=math.pi
@@ -397,7 +400,8 @@ local function exitPause()
  pcall(function() local ch=player.Character; local root=ch and ch:FindFirstChild('HumanoidRootPart'); if root then root.Anchored=false end end)
  if saved.controls then pcall(function() saved.controls:Enable() end) end
  if SetPaused then SetPaused:FireServer(false) end
- pcall(function() UIS.MouseBehavior=Enum.MouseBehavior.LockCenter; UIS.MouseIconEnabled=false end)
+ -- Keep the pointer available after closing menus; the camera only turns when the player deliberately drags it.
+  pcall(function() UIS.MouseBehavior=Enum.MouseBehavior.Default; UIS.MouseIconEnabled=true end)
  saved={}
 end
 
