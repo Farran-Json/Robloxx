@@ -134,7 +134,7 @@ local function act(name,arg,after)
  local ok,res=pcall(function() return Action:InvokeServer(name,arg) end)
  busy=false
  toastMsg(ok and res and res.message or 'Could not contact the server')
- local okS,s=pcall(function() return GetState:InvokeServer() end); if okS and s then state=s end
+ local okS,s=pcall(function() return GetState:InvokeServer() end); if okS and s then state=s; if tabButtons.Admin then tabButtons.Admin.Visible=state.isOwner==true end end
  if after then after(ok and res) end
  refresh()
 end
@@ -373,6 +373,7 @@ end
 local function show()
  setMenuOpen(true)
  if not state then local ok,res=pcall(function() return GetState:InvokeServer() end); if ok then state=res end end
+ if tabButtons.Admin then tabButtons.Admin.Visible=state and state.isOwner==true end
  selectTab(selected)
 end
 local function toggle() if menuOpen then setMenuOpen(false) else show() end end
@@ -640,7 +641,7 @@ selectTab('Overview')
 task.spawn(function()
  for i=1,15 do
   local ok,res=pcall(function() return GetState:InvokeServer() end)
-  if ok and res then state=res; updateHud(); if menuOpen then refresh() end; break end
+  if ok and res then state=res; if tabButtons.Admin then tabButtons.Admin.Visible=state.isOwner==true end; updateHud(); if menuOpen then refresh() end; break end
   task.wait(1)
  end
 end)
