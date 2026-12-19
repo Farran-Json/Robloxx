@@ -15,11 +15,11 @@ local STORE
 pcall(function() STORE=DSS:GetDataStore('RobotScavenger_Rebuild_01') end) -- same store as before: progress is kept
 -- Owner-only resource testing; this switch is session-only and never saved.
 -- Explicit account fallback ensures the creator can access tools even if Roblox group-owner lookup fails.
+local OWNER_USER_ID
 local OWNER_USERNAME='F4R_R4N'
 local function isExperienceOwner(plr)
  return plr~=nil and ((OWNER_USER_ID~=nil and plr.UserId==OWNER_USER_ID) or string.lower(plr.Name)==string.lower(OWNER_USERNAME))
 end
-local OWNER_USER_ID
 if game.CreatorType==Enum.CreatorType.User then OWNER_USER_ID=game.CreatorId
 elseif game.CreatorType==Enum.CreatorType.Group then
  local ok,info=pcall(function() return game:GetService('GroupService'):GetGroupInfoAsync(game.CreatorId) end)
