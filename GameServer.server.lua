@@ -1615,6 +1615,43 @@ end
 ------------------------------------------------------------------------------------------
 -- COMPANION
 ------------------------------------------------------------------------------------------
+-- Owner-only Titan: a double-scale rig generated from the owner's current Roblox avatar.
+local function spawnOwnerTitan(plr)
+ local old=companionFolder:FindFirstChild('OwnerTitan_'..plr.UserId); if old then old:Destroy() end
+ local ok,desc=pcall(function() return Players:GetHumanoidDescriptionFromUserId(plr.UserId) end)
+ if not ok or not desc then return false end
+ desc.HeightScale=2; desc.WidthScale=2; desc.DepthScale=2; desc.HeadScale=2
+ local made,model=pcall(function() return Players:CreateHumanoidModelFromDescription(desc,Enum.HumanoidRigType.R15) end)
+ if not made or not model then return false end
+ model.Name='OwnerTitan_'..plr.UserId; model.Parent=companionFolder
+ local hum=model:FindFirstChildOfClass('Humanoid'); local root=model:FindFirstChild('HumanoidRootPart')
+ if not hum or not root then model:Destroy(); return false end
+ pcall(function() model:ScaleTo(2) end)
+ hum.MaxHealth=100000; hum.Health=100000; hum.WalkSpeed=25; hum.DisplayName='GOD TITAN • F4R_R4N'
+ local function armour(parent,name,size,offset,color,material)
+  local p=Instance.new('Part'); p.Name=name; p.Size=size; p.Color=color; p.Material=material or MAT.Metal; p.CanCollide=false; p.Massless=true; p.Parent=model
+  local w=Instance.new('WeldConstraint'); w.Part0=parent; w.Part1=p; w.Parent=p; p.CFrame=parent.CFrame*offset; return p
+ end
+ local torso=model:FindFirstChild('UpperTorso') or model:FindFirstChild('Torso'); local head=model:FindFirstChild('Head')
+ if torso then
+  armour(torso,'TitanChestPlate',V3(3.8,3.4,.65),CF(0,0,-.48),PAL.darkSteel)
+  armour(torso,'TitanCrimsonSash',V3(4.05,.55,.78),CF(0,-1.05,-.5),PAL.crimson)
+  armour(torso,'TitanGoldCrest',V3(2.1,.28,.16),CF(0,.65,-.88),PAL.gold,MAT.Neon)
+  for _,sx in ipairs({-1,1}) do armour(torso,'TitanShoulder',V3(1.65,1.35,1.2),CF(sx*1.7,.85,0),PAL.gold); armour(torso,'TitanSode',V3(1.55,1.9,.65),CF(sx*1.65,-.15,-.35),PAL.crimson) end
+ end
+ if head then
+  armour(head,'TitanKabuto',V3(2.8,.65,2.5),CF(0,.65,0),PAL.darkSteel)
+  for _,sx in ipairs({-1,1}) do armour(head,'TitanHorn',V3(.38,2.5,.42),CF(sx*1.0,1.8,-.1)*ANG(0,0,RAD(sx*18)),PAL.gold) end
+  armour(head,'TitanMask',V3(1.6,.65,.28),CF(0,-.15,-.62),PAL.crimson)
+ end
+ local blade=Instance.new('Part'); blade.Name='TitanEnergyKatana'; blade.Size=V3(.22,12,.65); blade.Material=MAT.Neon; blade.Color=PAL.cyan; blade.CanCollide=false; blade.Massless=true; blade.Parent=model
+ local hand=model:FindFirstChild('RightHand') or model:FindFirstChild('Right Arm')
+ if hand then blade.CFrame=hand.CFrame*CF(0,-5.8,-.5)*ANG(0,0,RAD(-12)); local w=Instance.new('WeldConstraint'); w.Part0=hand; w.Part1=blade; w.Parent=blade end
+ local ch=plr.Character; local pr=ch and ch:FindFirstChild('HumanoidRootPart'); model:PivotTo(pr and (pr.CFrame*CF(8,0,5)) or CF(0,8,0))
+ task.spawn(function() while model.Parent and plr.Parent and plr.Character do task.wait(.35); local target=plr.Character:FindFirstChild('HumanoidRootPart'); if target and (root.Position-target.Position).Magnitude>15 then hum:MoveTo((target.CFrame*CF(7,0,5)).Position) end end end)
+ return true
+end
+
 local function makeCompanion(plr)
  local existing=companionFolder:FindFirstChild('Companion_'..plr.UserId); if existing then existing:Destroy() end
  local d=state(plr); local styleName=(d and STYLES[d.activeRobot]) and d.activeRobot or 'Scrapling'
@@ -1852,7 +1889,7 @@ local recipes={
 }
 local baseCosts={[2]={Scrap=80,Steel=25,Bolts=35},[3]={Steel=90,Copper=60,Processor=12},[4]={Titanium=100,['Power Cell']=60,['Cryo Circuit']=30},[5]={['Plasma Core']=50,['Rare Processor']=35,Titanium=150}}
 local function fresh()
- return {materials={Scrap=0,Bolts=0,Copper=0,Rubber=0,Battery=0,Steel=0,Silicon=0,['Heat Alloy']=0,['Power Cell']=0,Titanium=0,['Cryo Circuit']=0,Processor=0,['Plasma Core']=0,['Rare Processor']=0},robots={},activeRobot='Scrapling',baseLevel=1,xp=0,transport='None',packLevel=1,carriedUnits=0,carriedMaterials={},training={Strength=0,Stamina=0,Agility=0},trainingMode=nil,leagueRank=1,leagueWins=0}
+ return {materials={Scrap=0,Bolts=0,Copper=0,Rubber=0,Battery=0,Steel=0,Silicon=0,['Heat Alloy']=0,['Power Cell']=0,Titanium=0,['Cryo Circuit']=0,Processor=0,['Plasma Core']=0,['Rare Processor']=0},robots={},activeRobot='Scrapling',baseLevel=1,xp=0,transport='None',packLevel=1,carriedUnits=0,carriedMaterials={},training={Strength=0,Stamina=0,Agility=0},trainingMode=nil,leagueRank=1,leagueWins=0,titanActive=false}
 end
 send=function(plr) if playerData[plr] then StateChanged:FireClient(plr,pack(playerData[plr],plr)) end end
 local biomesPublic={}
@@ -1876,7 +1913,7 @@ local function applyAdminCharacter(plr)
  plr:SetAttribute('RSAdminFly',d.adminFly==true)
 end
 carryCapacity=function(d) return 10+((d.packLevel or 1)-1)*8+((d.transport=='Pushbike') and 18 or ((d.transport=='Motorbike') and 42 or ((d.transport=='Car') and 90 or 0))) end
-pack=function(d,plr) return {materials=d.materials,carriedMaterials=d.carriedMaterials or {},assemblyBusy=d.assemblyBusy,robots=d.robots,activeRobot=d.activeRobot,xp=d.xp,transport=d.transport or 'None',packLevel=d.packLevel or 1,carriedUnits=d.carriedUnits or 0,carryCapacity=carryCapacity(d),training=d.training or {Strength=0,Stamina=0,Agility=0},trainingMode=d.trainingMode,leagueRank=d.leagueRank or 1,leagueWins=d.leagueWins or 0,unlimitedSupplies=d.ownerUnlimitedSupplies==true,isOwner=isExperienceOwner(plr),adminSpeed=d.adminSpeed or 1,adminStrength=d.adminStrength or 1,adminFly=d.adminFly==true,adminInvisible=d.adminInvisible==true,recipes=recipes,baseCosts=baseCosts,biomes=biomesPublic} end
+pack=function(d,plr) return {materials=d.materials,carriedMaterials=d.carriedMaterials or {},assemblyBusy=d.assemblyBusy,robots=d.robots,activeRobot=d.activeRobot,xp=d.xp,transport=d.transport or 'None',packLevel=d.packLevel or 1,carriedUnits=d.carriedUnits or 0,carryCapacity=carryCapacity(d),training=d.training or {Strength=0,Stamina=0,Agility=0},trainingMode=d.trainingMode,leagueRank=d.leagueRank or 1,leagueWins=d.leagueWins or 0,titanActive=d.titanActive==true,unlimitedSupplies=d.ownerUnlimitedSupplies==true,isOwner=isExperienceOwner(plr),adminSpeed=d.adminSpeed or 1,adminStrength=d.adminStrength or 1,adminFly=d.adminFly==true,adminInvisible=d.adminInvisible==true,recipes=recipes,baseCosts=baseCosts,biomes=biomesPublic} end
 local function hasCost(d,c) if d.ownerUnlimitedSupplies then return true end; for k,v in pairs(c) do if (d.materials[k] or 0)<v then return false,k,v end end return true end
 local function spend(d,c) if d.ownerUnlimitedSupplies then return end; for k,v in pairs(c) do d.materials[k]=(d.materials[k] or 0)-v end end
 
@@ -1887,7 +1924,12 @@ Action.OnServerInvoke=function(plr,action,arg)
   if not isExperienceOwner(plr) then return {ok=false,message='Owner-only testing setting'} end
   d.ownerUnlimitedSupplies=(arg==true); send(plr)
   return {ok=true,message=d.ownerUnlimitedSupplies and 'TEST MODE ON • crafting and upgrades are free for you' or 'TEST MODE OFF • normal resource costs restored'}
- elseif action=='AdminSetSpeed' or action=='AdminSetStrength' or action=='AdminSetFly' or action=='AdminSetInvisible' or action=='AdminReset' then
+ elseif action=='AdminTitan' then
+   if not isExperienceOwner(plr) then return {ok=false,message='Owner-only Titan'} end
+   d.titanActive=(arg==true)
+   if d.titanActive then local made=spawnOwnerTitan(plr); if not made then d.titanActive=false; return {ok=false,message='Could not load your Roblox avatar for the Titan'} end else local old=companionFolder:FindFirstChild('OwnerTitan_'..plr.UserId); if old then old:Destroy() end end
+   send(plr); return {ok=true,message=d.titanActive and 'TITAN SAMURAI DEPLOYED' or 'Titan recalled'}
+  elseif action=='AdminSetSpeed' or action=='AdminSetStrength' or action=='AdminSetFly' or action=='AdminSetInvisible' or action=='AdminReset' then
   if not isExperienceOwner(plr) then return {ok=false,message='Owner-only admin tool'} end
   if action=='AdminSetSpeed' then
    local v=tonumber(arg); if not ({[1]=true,[1.5]=true,[2.5]=true,[4]=true})[v] then return {ok=false,message='Invalid speed setting'} end
@@ -2029,7 +2071,8 @@ local function onPlayer(plr)
  if playerData[plr] then return end
  local d=fresh(); d.ownerUnlimitedSupplies=nil
  if STORE then local ok,saved=pcall(function() return STORE:GetAsync('u'..plr.UserId) end); if ok and type(saved)=='table' then for k,v in pairs(saved) do d[k]=v end end end
- for material,amount in pairs(d.materials) do if type(amount)=='number' and amount>120 then d.materials[material]=120 end end
+ d.materials=d.materials or fresh().materials; d.baseLevel=math.max(1,tonumber(d.baseLevel) or 1); d.titanActive=false
+  for material,amount in pairs(d.materials) do if type(amount)=='number' and amount>120 then d.materials[material]=120 end end
  if not d.robots.Scrapling then d.robots.Scrapling={power=8,level=1} end
  for _,robot in pairs(d.robots) do robot.level=math.max(1,tonumber(robot.level) or 1); robot.power=tonumber(robot.power) or 8 end
  d.packLevel=d.packLevel or 1; d.carriedUnits=d.carriedUnits or 0; d.carriedMaterials=d.carriedMaterials or {}
