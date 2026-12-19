@@ -166,7 +166,7 @@ refresh=function()
   para('DEATH RULE  ·  If you are destroyed while deployed, all unextracted backpack materials are lost. Warehouse storage and your robot collection are safe.',T.sub,50)
  elseif selected=='Inventory' then
   heading('BACKPACK & SALVAGE')
-  para('Carrying '..tostring(state.carriedUnits or 0)..' / '..tostring(state.carryCapacity or 30)..' units • unload at the depot before heading out again.',T.accent,30)
+  para('Carrying '..tostring(state.carriedUnits or 0)..' / '..tostring(state.carryCapacity or 30)..' units • extract at the return point to secure your load.',T.accent,30)
   card('Upgrade backpack','Mk '..tostring(state.packLevel or 1)..' • each upgrade adds 8 carrying spaces.','UPGRADE',function() act('UpgradePack') end,T.good,(state.packLevel or 1)>=5)
   card('Unload load','Deposit your collected salvage and free your backpack.','UNLOAD',function() act('DepositLoad') end,T.accent,state.inExpedition==true)
   local grid=make('Frame',{BackgroundTransparency=1,Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,LayoutOrder=nextOrder(),ZIndex=4},body)
