@@ -2204,7 +2204,9 @@ local function createFactoryBuildPads(slot)
   local x=def.x-39+col*26; local z=def.z+34+row*12
   local plate=part(folderPads,'BuyPlate_'..machine,V3(20,.45,8),CF(x,Y0+.25,z),machine=='HeadLine' and PAL.good or PAL.gold,MAT.Metal)
   local defn=factoryMachineDefs[machine]
-  label(plate,Enum.NormalId.Top,string.upper((defn and defn.title or machine)..(machine=='HeadLine' and ' • FREE' or ' • PURCHASE')),PAL.bone,Enum.Font.GothamBold)
+  local costText='FREE STARTER LINE'
+  if machine~='HeadLine' then local entries={}; for material,amount in pairs((defn and defn.cost) or {}) do table.insert(entries,tostring(amount)..' '..material) end; table.sort(entries); costText='BUY FOR '..table.concat(entries,' + ') end
+  label(plate,Enum.NormalId.Top,string.upper((defn and defn.title or machine)..' • '..costText),PAL.bone,Enum.Font.GothamBold)
   local prompt=Instance.new('ProximityPrompt'); prompt.ActionText=machine=='HeadLine' and 'CLAIM FREE' or 'BUY MACHINE'; prompt.ObjectText=defn and defn.title or machine
   prompt.HoldDuration=.35; prompt.MaxActivationDistance=12; prompt.RequiresLineOfSight=false; prompt.Parent=plate
   prompt.Triggered:Connect(function(plr)
