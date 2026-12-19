@@ -131,10 +131,10 @@ end
 -- WORLD DATA
 ------------------------------------------------------------------------------------------
 local biomeInfo={
- Earth={key='earth',center=V3(0,0,-650),radius=360,level=1,materials={'Scrap','Bolts','Copper','Rubber','Battery'},desc='Overgrown outskirts and abandoned farms'},
- Sand ={key='sand', center=V3(650,0,0), radius=360,level=2,materials={'Scrap','Copper','Silicon','Heat Alloy','Power Cell'},desc='Dunes, wrecks and buried facilities'},
- Snow ={key='snow', center=V3(0,0,650), radius=360,level=3,materials={'Steel','Titanium','Cryo Circuit','Processor','Battery'},desc='Frozen research district and power plants'},
- Fire ={key='fire', center=V3(-650,0,0),radius=360,level=4,materials={'Steel','Heat Alloy','Plasma Core','Rare Processor','Titanium'},desc='Volcanic foundries and molten industrial ruins'}
+ Earth={key='earth',center=V3(0,0,-1000),radius=360,level=1,materials={'Scrap','Bolts','Copper','Rubber','Battery'},desc='Overgrown outskirts and abandoned farms'},
+ Sand ={key='sand', center=V3(1000,0,0), radius=360,level=2,materials={'Scrap','Copper','Silicon','Heat Alloy','Power Cell'},desc='Dunes, wrecks and buried facilities'},
+ Snow ={key='snow', center=V3(0,0,1000), radius=360,level=3,materials={'Steel','Titanium','Cryo Circuit','Processor','Battery'},desc='Frozen research district and power plants'},
+ Fire ={key='fire', center=V3(-1000,0,0),radius=360,level=4,materials={'Steel','Heat Alloy','Plasma Core','Rare Processor','Titanium'},desc='Volcanic foundries and molten industrial ruins'}
 }
 local biomeNames={'Earth','Sand','Snow','Fire'}
 local biomeTerrain={
@@ -151,10 +151,10 @@ local palettes={
 }
 -- Facilities face the city. frontDir is the world direction the entrance looks along.
 local facilitySpecs={
- Earth={name='Earth Farm Depot',    center=V3(0,0,-770),  size=V3(110,48,85), yaw=0,       color=RGB(96,110,80),  sign='FARM DEPOT'},
- Sand ={name='Sand Buried Refinery',center=V3(760,0,0),   size=V3(120,62,90), yaw=-PI/2,   color=RGB(146,106,70), sign='BURIED REFINERY'},
- Snow ={name='Snow Research Station',center=V3(0,0,760),  size=V3(125,72,95), yaw=PI,      color=RGB(112,142,160),sign='CRYO RESEARCH'},
- Fire ={name='Fire Foundry',        center=V3(-760,0,0),  size=V3(135,85,105),yaw=PI/2,    color=RGB(96,62,54),   sign='THE FOUNDRY'},
+ Earth={name='Earth Farm Depot',    center=V3(0,0,-1120),  size=V3(110,48,85), yaw=0,       color=RGB(96,110,80),  sign='FARM DEPOT'},
+ Sand ={name='Sand Buried Refinery',center=V3(1120,0,0),   size=V3(120,62,90), yaw=-PI/2,   color=RGB(146,106,70), sign='BURIED REFINERY'},
+ Snow ={name='Snow Research Station',center=V3(0,0,1120),  size=V3(125,72,95), yaw=PI,      color=RGB(112,142,160),sign='CRYO RESEARCH'},
+ Fire ={name='Fire Foundry',        center=V3(-1120,0,0),  size=V3(135,85,105),yaw=PI/2,    color=RGB(96,62,54),   sign='THE FOUNDRY'},
 }
 
 local LOT=.6        -- sidewalk / lot slab height above the road surface
@@ -256,7 +256,7 @@ local function buildTerrain()
   if i%10==0 then task.wait() end
  end
  -- Distant mountain ring that frames the world.
- local ring=1085
+ local ring=1500
  for i=0,43 do
   local t=i/44; local side=math.floor(t*4); local u=(t*4)%1
   local px,pz
@@ -2119,7 +2119,7 @@ Action.OnServerInvoke=function(plr,action,arg)
  elseif action=='DeployExpedition' then
   if d.inExpedition then return {ok=false,message='You are already deployed. Extract first.'} end
   local root=plr.Character and plr.Character:FindFirstChild('HumanoidRootPart'); if not root then return {ok=false,message='Character is not ready'} end
-  d.inExpedition=true; root.CFrame=CF(0,groundY(0,-690)+5,-690); send(plr)
+  d.inExpedition=true; root.CFrame=CF(0,groundY(0,-900)+5,-900); send(plr)
   return {ok=true,message='EXPEDITION STARTED • loot is at risk until you extract'}
  elseif action=='ExtractLoot' then
   if not d.inExpedition then return {ok=false,message='You are not on an expedition'} end
