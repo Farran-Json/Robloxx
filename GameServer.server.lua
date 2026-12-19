@@ -1587,6 +1587,7 @@ local function makeCompanion(plr)
     elseif training=='Weight training' then rots.ArmL=ANG(-1.1+trainWave*.55,0,0); rots.ArmR=ANG(-1.1+trainWave*.55,0,0)
     elseif training=='Agility treadmill' then rots.LegL=ANG(trainWave*.65,0,0); rots.LegR=ANG(-trainWave*.65,0,0); rots.ArmL=ANG(-trainWave*.35,0,0); rots.ArmR=ANG(trainWave*.35,0,0) end
     if atk then local p=atk.t; local a=(p<.35) and (-.2+(p/.35)*2.9) or (2.7-((p-.35)/.4)*2.5); rots.ArmR=ANG(a,0,0) end
+    cur=V3(cur.X,groundY(cur.X,cur.Z),cur.Z)
     local bob=moving and math.abs(math.sin(phase))*.22*s or 0
     rig:pose(CF(cur.X,cur.Y+FEET*s+bob,cur.Z)*ANG(0,yaw,0),rots)
    end
@@ -1788,7 +1789,8 @@ Action.OnServerInvoke=function(plr,action,arg)
   local rank=math.clamp(tonumber(d.leagueRank) or 1,1,5)
   for _,enemy in ipairs(enemyFolder:GetChildren()) do if enemy:GetAttribute('LeagueOwner')==plr.UserId then local eh=enemy:FindFirstChildOfClass('Humanoid'); if eh and eh.Health>0 then return {ok=false,message='Defeat your current league opponent first'} end end end
   local biome=LEAGUE_BIOMES[math.min(rank,4)]; local root=plr.Character and plr.Character:FindFirstChild('HumanoidRootPart'); local pos=root and (root.Position+root.CFrame.LookVector*24) or V3(0,0,-20)
-  local foe=makeEnemy(biome,V3(pos.X,groundY(pos.X,pos.Z),pos.Z)); foe:SetAttribute('LeagueOwner',plr.UserId); foe:SetAttribute('LeagueRank',rank)
+  local foe=makeEnemy(biome,V3(pos.X,groundY(pos.X,pos.Z),pos.Z)); foe.Name='League_'..rank..'_'..LEAGUE_NAMES[rank]; foe:SetAttribute('LeagueOwner',plr.UserId); foe:SetAttribute('LeagueRank',rank)
+  for _,ui in ipairs(foe:GetDescendants()) do if ui:IsA('TextLabel') then ui.Text=string.upper(LEAGUE_NAMES[rank])..'  •  RANK '..rank end end
   local eh=foe:FindFirstChildOfClass('Humanoid'); if eh then local multiplier=1+(rank-1)*.55; eh.MaxHealth=math.floor(eh.MaxHealth*multiplier); eh.Health=eh.MaxHealth end
   return {ok=true,message='League opponent deployed: '..LEAGUE_NAMES[rank]..' • find it and fight!'}
  elseif action=='RefineScrap' then
