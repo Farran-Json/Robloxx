@@ -373,7 +373,7 @@ end
 local function show()
  setMenuOpen(true)
  if not state then local ok,res=pcall(function() return GetState:InvokeServer() end); if ok then state=res end end
- if tabButtons.Admin then tabButtons.Admin.Visible=state and state.isOwner==true end
+ if tabButtons.Admin then tabButtons.Admin.Visible=(state~=nil and state.isOwner==true) end
  selectTab(selected)
 end
 local function toggle() if menuOpen then setMenuOpen(false) else show() end end
