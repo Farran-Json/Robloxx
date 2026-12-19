@@ -26,8 +26,8 @@ local PI=math.pi
 -- THEME (shared by every piece of UI so it all feels like one game)
 ------------------------------------------------------------------------------------------
 local T={
- bg=RGB(16,20,24), panel=RGB(22,28,33), card=RGB(31,39,45), cardHover=RGB(38,48,55), line=RGB(58,76,86),
- text=RGB(226,236,240), sub=RGB(150,166,174), accent=RGB(64,200,230), accentDark=RGB(36,110,128), good=RGB(110,224,150), warn=RGB(240,190,70), bad=RGB(226,92,92),
+ bg=RGB(19,21,20), panel=RGB(29,32,29), card=RGB(42,45,40), cardHover=RGB(52,55,48), line=RGB(82,78,65),
+ text=RGB(226,224,211), sub=RGB(164,161,145), accent=RGB(177,148,91), accentDark=RGB(112,91,56), good=RGB(133,163,112), warn=RGB(194,151,77), bad=RGB(166,91,76),
 }
 local FONT,FONTB,FONTH=Enum.Font.Gotham,Enum.Font.GothamBold,Enum.Font.GothamBlack
 local itemColors={Scrap=RGB(150,152,146),Bolts=RGB(190,190,180),Copper=RGB(200,118,70),Rubber=RGB(70,70,74),Battery=RGB(90,190,100),Steel=RGB(150,168,180),Silicon=RGB(120,200,210),
@@ -99,8 +99,8 @@ local body=make('ScrollingFrame',{Position=UDim2.fromOffset(210,84),Size=UDim2.n
 corner(body,10); make('UIPadding',{PaddingTop=UDim.new(0,14),PaddingBottom=UDim.new(0,14),PaddingLeft=UDim.new(0,14),PaddingRight=UDim.new(0,14)},body)
 make('UIListLayout',{Padding=UDim.new(0,10),SortOrder=Enum.SortOrder.LayoutOrder},body)
 
-local tabs={'Overview','Inventory','Robots','Crafting','Base','Training','League','Vehicles','Refinery','Research','Biomes'}
-local tabLabels={Overview='HOME',Inventory='BACKPACK',Robots='ROBOT BAY',Crafting='BUILD LINE',Base='DEPOT',Training='GYM',League='FIGHT LEAGUE',Vehicles='GARAGE',Refinery='REFINERY',Research='RESEARCH',Biomes='REGIONS'}
+local tabs={'Overview','Inventory','Robots','Crafting','Base','Training','League','Vehicles','Refinery','Research','Biomes','Settings'}
+local tabLabels={Overview='HOME',Inventory='BACKPACK',Robots='ROBOT BAY',Crafting='BUILD LINE',Base='DEPOT',Training='GYM',League='FIGHT LEAGUE',Vehicles='GARAGE',Refinery='REFINERY',Research='RESEARCH',Biomes='REGIONS',Settings='SETTINGS'}
 local tabButtons={}
 local order=0
 local function nextOrder() order+=1; return order end
@@ -247,6 +247,15 @@ refresh=function()
   local regions={{'Earthlands','Easy  ·  Level 1  ·  Ashigaru Scrappers','Scrap, bolts, copper, rubber, batteries',RGB(112,190,96)},{'Sandlands','Moderate  ·  Level 2  ·  Desert Ronin','Silicon, heat alloy, power cells',RGB(238,184,92)},
    {'Snowlands','Hard  ·  Level 3  ·  Yuki Guardians','Titanium, cryo circuits, processors',RGB(130,214,240)},{'Firelands','Extreme  ·  Level 4  ·  Oni Shoguns','Plasma cores, rare processors, heat alloy',RGB(255,120,70)}}
   for _,v in ipairs(regions) do card(v[1],v[2]..'\n'..v[3],nil,nil,v[4]) end
+ elseif selected=='Settings' then
+  heading('OWNER TEST SETTINGS')
+  if state.isOwner then
+   para('These controls only affect your player and reset when this server session ends. Other players keep normal survival progression.',T.sub,42)
+   card('Unlimited resources',state.unlimitedSupplies and 'ENABLED • crafting, robot builds, upgrades, vehicles and refinery input are free for your account.' or 'DISABLED • collect and spend materials normally. Enable this when testing builds and progression.',state.unlimitedSupplies and 'TURN OFF' or 'TURN ON',function() act('SetTestResources',not state.unlimitedSupplies) end,state.unlimitedSupplies and T.good or T.accent)
+   para('This does not fill your backpack or depot with materials; it bypasses resource costs for your account only.',T.sub,38)
+  else
+   para('No owner testing controls are available on this account.',T.sub,30)
+  end
  end
 end
 
