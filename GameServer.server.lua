@@ -1585,6 +1585,10 @@ local function makeCompanion(plr)
  local d=state(plr); local styleName=(d and STYLES[d.activeRobot]) and d.activeRobot or 'Scrapling'
  local model=Instance.new('Model'); model.Name='Companion_'..plr.UserId; model.Parent=companionFolder
  local rig,core=buildRobot(model,styleName,false); model.PrimaryPart=core
+ local robotStats=d and d.robots[d.activeRobot] or {level=1,power=8}
+ local statTag=Instance.new('BillboardGui'); statTag.Name='RobotStatsTag'; statTag.Adornee=core; statTag.Size=UDim2.fromOffset(150,34); statTag.StudsOffset=V3(0,7.8*rig.s,0); statTag.AlwaysOnTop=false; statTag.MaxDistance=70; statTag.Parent=core
+ local statText=Instance.new('TextLabel'); statText.Size=UDim2.fromScale(1,1); statText.BackgroundColor3=RGB(18,24,29); statText.BackgroundTransparency=.18; statText.BorderSizePixel=0; statText.Text=string.upper(styleName)..'  •  MK '..tostring(robotStats.level or 1)..'  •  ATK '..tostring(robotStats.power or 8); statText.TextColor3=PAL.cyan; statText.TextStrokeTransparency=.7; statText.Font=Enum.Font.GothamBold; statText.TextScaled=true; statText.Parent=statTag
+ local tagCorner=Instance.new('UICorner'); tagCorner.CornerRadius=UDim.new(0,6); tagCorner.Parent=statText
  local s=rig.s; local cur=V3(9,Y0,8); local yaw=0; local phase=0; local atk=nil; local last=os.clock()
  local travelDir=V3(0,0,-1)
  local ch0=plr.Character; local r0=ch0 and ch0:FindFirstChild('HumanoidRootPart')
