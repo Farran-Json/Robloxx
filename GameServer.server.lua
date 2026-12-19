@@ -18,7 +18,7 @@ local OWNER_USER_ID
 if game.CreatorType==Enum.CreatorType.User then OWNER_USER_ID=game.CreatorId
 elseif game.CreatorType==Enum.CreatorType.Group then
  local ok,info=pcall(function() return game:GetService('GroupService'):GetGroupInfoAsync(game.CreatorId) end)
- if ok and info and info.Owner then OWNER_USER_ID=info.Owner.Id end
+ if ok and info and info.Owner then OWNER_USER_ID=tonumber(info.Owner.Id or info.Owner.UserId) end
 end
 
 -- Hold spawning until the world exists so nobody falls into an unfinished map.
@@ -1060,7 +1060,7 @@ do
    part(yard,'PathEdge',curb,CF(mx+ox,Y0+.22,mz+oz),RGB(82,82,74),MAT.Concrete)
   end
  end
- pathRun(-62,-27,-88,-27); pathRun(-88,-27,-88,-86); pathRun(-88,-86,88,-86); pathRun(88,-86,88,-20); pathRun(88,-20,62,-20)
+ pathRun(-62,-27,-88,-27); pathRun(-88,-27,-88,-86); pathRun(-88,-86,88,-86); pathRun(88,-86,88,-20); pathRun(88,-20,62,-20); pathRun(62,-20,62,-31)
  for _,p in ipairs({V3(-62,Y0,-27),V3(62,Y0,-20)}) do
   local cap=deco(yard,'PathMarkerCap',V3(.65,.18,.65),CF(p.X,Y0+1.5,p.Z),RGB(186,158,105),MAT.SmoothPlastic)
   glow(cap,RGB(186,158,105),.18,7)
