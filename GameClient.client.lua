@@ -196,10 +196,10 @@ refresh=function()
  elseif selected=='Base' then
   heading('JUNKYARD EXPANSION')
   para('Upgrade the physical yard from a shack into a full robot warehouse. Every upgrade adds visible structures to the central yard.',nil,44)
-  local nextLevel=state.baseLevel+1; local cost=state.baseCosts and state.baseCosts[nextLevel]
+  local baseLevel=math.max(1,tonumber(state.baseLevel) or 1); local nextLevel=baseLevel+1; local cost=state.baseCosts and state.baseCosts[nextLevel]
   if cost then card('Upgrade to level '..nextLevel,'Required: '..fmtCost(cost),'Upgrade',function() act('UpgradeBase') end,T.good) else para('MAXIMUM LEVEL REACHED  ·  ROBOT WAREHOUSE',T.good,30) end
   local stages={'Scrapyard shack','Covered workshop bays','Gantry crane and chimneys','Robot assembly line','Robot warehouse gate and floodlights'}
-  for i,s in ipairs(stages) do para((i<=state.baseLevel and '✓  ' or '○  ')..'Level '..i..'  —  '..s,(i<=state.baseLevel) and T.text or T.sub,24) end
+  for i,s in ipairs(stages) do para((i<=baseLevel and '✓  ' or '○  ')..'Level '..i..'  —  '..s,(i<=baseLevel) and T.text or T.sub,24) end
  elseif selected=='Vehicles' then
   heading('SCRAPYARD GARAGE')
   para('Start with a pushbike to cross the city and outer regions quicker. Reach Industrial yard level to unlock the motorbike. While seated: W/S accelerate or reverse, A/D steer. Pushbike adds 40 storage; motorbike adds 100.',nil,56)
@@ -252,6 +252,7 @@ refresh=function()
   heading('OWNER / ADMIN TOOLS')
   if state.isOwner then
    para('Testing controls are private to the experience owner and affect only your character. They reset when you leave.',T.sub,42)
+   card('TITAN SAMURAI • OWNER ONLY',state.titanActive and 'Your avatar-based Titan is deployed at double scale with god-tier combat power.' or 'Deploy a double-scale samurai mech built from your Roblox avatar. Owner-only.',state.titanActive and 'RECALL TITAN' or 'SUMMON TITAN',function() act('AdminTitan',not state.titanActive) end,RGB(224,174,70))
    card('Unlimited resources',state.unlimitedSupplies and 'ENABLED • crafting, robot builds, upgrades, vehicles and refinery input are free.' or 'DISABLED • normal material costs apply.',state.unlimitedSupplies and 'TURN OFF' or 'TURN ON',function() act('SetTestResources',not state.unlimitedSupplies) end,state.unlimitedSupplies and T.good or T.accent)
    para('MOVEMENT & COMBAT',T.text,28)
    card('Movement speed','Current: '..tostring(state.adminSpeed or 1)..'× normal speed.','1.5×',function() act('AdminSetSpeed',1.5) end,T.accent)
