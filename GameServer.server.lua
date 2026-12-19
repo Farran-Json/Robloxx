@@ -96,6 +96,7 @@ local companionFolder=folder(map,'Companions'); local vehicleFolder=folder(map,'
 local propFolder=folder(map,'Props'); local biomeFolder=folder(map,'Regions')
 
 local playerData={}
+local carryCapacity
 local send
 local pack
 
@@ -915,11 +916,11 @@ cityProps()
 -- CENTRAL SCRAPYARD HUB  (block 0,0)
 ------------------------------------------------------------------------------------------
 local yard=Instance.new('Model'); yard.Name='CentralStarterScrapyard'; yard.Parent=map
-part(yard,'YardSlab',V3(90,LOT,90),CF(0,LOT/2,0),RGB(104,100,92),MAT.Concrete)
+part(yard,'YardSlab',V3(180,LOT,180),CF(0,LOT/2,0),RGB(104,100,92),MAT.Concrete)
 local Y0=LOT -- yard surface height
 
 -- chain-link fence with four gates
-for _,side in ipairs({{0,-78,false},{0,78,false},{-78,0,true},{78,0,true}}) do
+for _,side in ipairs({{0,-84,false},{0,84,false},{-84,0,true},{84,0,true}}) do
  for _,seg in ipairs({-1,1}) do
   local c=seg*27; local len=34
   local px=side[3] and side[1] or c; local pz=side[3] and c or side[2]
@@ -1039,7 +1040,7 @@ local depot=part(yard,'DepotKiosk',V3(8,7,2),CF(0,Y0+3.5,55),PAL.darkSteel,MAT.M
 local depotScreen=deco(yard,'DepotScreen',V3(6,4,.2),CF(0,Y0+4,53.85),PAL.cyan,MAT.Neon); glow(depotScreen,PAL.cyan,1.1,18)
 label(depotScreen,Enum.NormalId.Front,'DEPOT • UNLOAD',Color3.new(1,1,1),Enum.Font.GothamBlack)
 local depotPrompt=Instance.new('ProximityPrompt'); depotPrompt.ActionText='Unload'; depotPrompt.ObjectText='Scrapyard Depot'; depotPrompt.HoldDuration=.2; depotPrompt.MaxActivationDistance=14; depotPrompt.RequiresLineOfSight=false; depotPrompt.Parent=depot
-depotPrompt.Triggered:Connect(function(plr) local d=state(plr); if d then d.carriedUnits=0; notify(plr,'SALVAGE STORED • backpack cleared'); send(plr) end end)
+depotPrompt.Triggered:Connect(function(plr) local d=playerData[plr]; if d then d.carriedUnits=0; Notify:FireClient(plr,'SALVAGE STORED • backpack cleared'); send(plr) end end)
 -- spawn pads
 local spawnPads={}
 for i,x in ipairs({-14,0,14}) do
@@ -1184,7 +1185,27 @@ local function regionScenery(name)
  scatter(10,60,320,function(x,y,z) Prop.scrapPile(propFolder,V3(x,y,z),RF(.9,1.5)) end)
 end
 
-for _,name in ipairs(biomeNames) do facility(name); regionScenery(name); task.wait() end
+local function buildBiomeDistrict(name)
+ local b=biomeInfo[name]; local pal=palettes[name]
+ local places={
+  {x=-175,z=-175,title=name..' Residential Block',kind='Residential'},
+  {x=175,z=-175,title=name..' Workshop',kind='Industrial'},
+  {x=-175,z=175,title=name..' Supply Depot',kind='Commercial'},
+  {x=175,z=175,title=name..' Research Annex',kind='Industrial'},
+ }
+ for i,p in ipairs(places) do
+  local x,z=b.center.X+p.x,b.center.Z+p.z
+  local frame=CF(x,groundY(x,z),z)*ANG(0,RAD((i*37)%360),0)
+  local spec={name=p.title,kind=p.kind,w=(i==2) and 52 or 42,d=(i==2) and 42 or 36,floors=(i==4) and 3 or 2,fh=10,access=1,
+   wall=pal.ground,trim=PAL.darkSteel,wmat=MAT.Metal,roof='sign',doorW=10,doorH=9,signColor=pal.accent,bay=9,winW=5,lit=.16,
+   floorColor=RGB(64,68,66),pilasters=true,doorColor=pal.metal}
+  local building=Build.building(biomeFolder,frame,spec); building.Name=p.title
+  for k=1,2 do searchable(building,p.title..' cache '..k,frame*CF((k==1) and -10 or 10,0,22),'Locker') end
+  Prop.streetLight(building,frame*CF(-25,0,24),false)
+  Prop.container(building,frame*CF(27,0,20))
+ end
+end
+for _,name in ipairs(biomeNames) do facility(name); buildBiomeDistrict(name); regionScenery(name); task.wait() end
 
 -- Centre-line dashes on the access roads
 for _,name in ipairs(biomeNames) do
@@ -1617,6 +1638,7 @@ end
 ------------------------------------------------------------------------------------------
 -- BIKES (pushbike and motorbike share one chassis; logic unchanged, models rebuilt)
 ------------------------------------------------------------------------------------------
+local bikeInput={}
 local function spawnBike(plr,kind)
  local oldBike=vehicleFolder:FindFirstChild(tostring(plr.UserId)); if oldBike then oldBike:Destroy() end
  local ch=plr.Character; local charRoot=ch and ch:FindFirstChild('HumanoidRootPart')
@@ -1688,7 +1710,7 @@ local function spawnBike(plr,kind)
  end)
  -- This bike is driven by the server loop below. Keep physics ownership on
  -- the server so a seated player's client cannot overwrite scripted velocity.
- pcall(function() root:SetNetworkOwner(plr) end)
+ pcall(function() root:SetNetworkOwner(nil) end)
  local speed=moto and 36 or 19
  local turnRate=moto and 1.65 or 1.35
  local last=os.clock()
@@ -1724,7 +1746,6 @@ local function spawnBike(plr,kind)
  end)
 end
 
-local bikeInput={}
 DriveBike.OnServerEvent:Connect(function(plr,throttle,steer)
  local bike=vehicleFolder:FindFirstChild(tostring(plr.UserId)); local seat=bike and bike:FindFirstChild('DriveSeat'); local hum=plr.Character and plr.Character:FindFirstChildOfClass('Humanoid')
  if not seat or not hum or seat.Occupant~=hum or plr:GetAttribute('MenuPaused') then bikeInput[plr]=nil; return end
@@ -1769,7 +1790,7 @@ end
 send=function(plr) if playerData[plr] then StateChanged:FireClient(plr,pack(playerData[plr])) end end
 local biomesPublic={}
 for name,b in pairs(biomeInfo) do biomesPublic[name]={level=b.level,desc=b.desc,materials=b.materials} end
-local function carryCapacity(d) return 30+((d.packLevel or 1)-1)*15+((d.transport=='Pushbike') and 40 or ((d.transport=='Motorbike') and 100 or ((d.transport=='Car') and 220 or 0))) end
+carryCapacity=function(d) return 30+((d.packLevel or 1)-1)*15+((d.transport=='Pushbike') and 40 or ((d.transport=='Motorbike') and 100 or ((d.transport=='Car') and 220 or 0))) end
 pack=function(d) return {materials=d.materials,robots=d.robots,activeRobot=d.activeRobot,baseLevel=d.baseLevel,xp=d.xp,transport=d.transport or 'None',packLevel=d.packLevel or 1,carriedUnits=d.carriedUnits or 0,carryCapacity=carryCapacity(d),training=d.training or {Strength=0,Stamina=0,Agility=0},trainingMode=d.trainingMode,leagueRank=d.leagueRank or 1,leagueWins=d.leagueWins or 0,unlimitedSupplies=UNLIMITED_SUPPLIES,recipes=recipes,baseCosts=baseCosts,biomes=biomesPublic} end
 local function hasCost(d,c) if UNLIMITED_SUPPLIES then return true end; for k,v in pairs(c) do if (d.materials[k] or 0)<v then return false,k,v end end return true end
 local function spend(d,c) if UNLIMITED_SUPPLIES then return end; for k,v in pairs(c) do d.materials[k]=(d.materials[k] or 0)-v end end
