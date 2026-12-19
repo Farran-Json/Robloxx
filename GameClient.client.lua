@@ -292,6 +292,7 @@ local menuOpen=false
 setMenuOpen=function(open)
  if open==menuOpen then return end
  menuOpen=open
+ if open then setSprinting(false) end
  if open then
   enterPause()
   panel.Visible=true; modalBlocker.Visible=true; openButton.Visible=false; hud.Visible=false
@@ -414,6 +415,34 @@ end
 buildArms()
 
 local actionUntil=0; local actionKind='idle'; local actionLen=.32; local combo=0; local nextHand=1
+-- Sprint: hold Shift on PC or hold the on-screen button on touch devices.
+local sprinting=false
+local WALK_SPEED=16
+local SPRINT_SPEED=25
+local sprintButton=make('TextButton',{Name='SprintButton',AnchorPoint=Vector2.new(1,1),Position=UDim2.new(1,-28,1,-118),Size=UDim2.fromOffset(124,54),BackgroundColor3=T.accentDark,Text='SPRINT',TextColor3=T.text,Font=FONTB,TextSize=15,AutoButtonColor=false,Visible=UIS.TouchEnabled},gui)
+corner(sprintButton,12); stroke(sprintButton,T.accent,1.5,.15)
+local function applySprint()
+ local ch=player.Character; local hum=ch and ch:FindFirstChildOfClass('Humanoid')
+ if hum then hum.WalkSpeed=sprinting and SPRINT_SPEED or WALK_SPEED end
+ sprintButton.Text=sprinting and 'SPRINTING' or 'SPRINT'
+ sprintButton.BackgroundColor3=sprinting and T.good or T.accentDark
+end
+local function setSprinting(on) sprinting=(on==true) and not menuOpen; applySprint() end
+player.CharacterAdded:Connect(function(ch)
+ sprinting=false; local hum=ch:WaitForChild('Humanoid',8)
+ if hum then hum.WalkSpeed=WALK_SPEED end
+ task.defer(applySprint)
+end)
+UIS.InputBegan:Connect(function(input,processed)
+ if (input.KeyCode==Enum.KeyCode.LeftShift or input.KeyCode==Enum.KeyCode.RightShift) and not processed and not menuOpen then setSprinting(true) end
+end)
+UIS.InputEnded:Connect(function(input)
+ if input.KeyCode==Enum.KeyCode.LeftShift or input.KeyCode==Enum.KeyCode.RightShift then setSprinting(false) end
+end)
+sprintButton.MouseButton1Down:Connect(function() if not menuOpen then setSprinting(true) end end)
+sprintButton.MouseButton1Up:Connect(function() setSprinting(false) end)
+sprintButton.MouseLeave:Connect(function() if UIS.TouchEnabled then setSprinting(false) end end)
+
 local function animate(kind) actionKind=kind; actionLen=(kind=='grab') and .5 or .34; actionUntil=os.clock()+actionLen end
 PromptService.PromptTriggered:Connect(function(prompt) if prompt.ActionText=='Collect' or prompt.ActionText=='Recover' or prompt.ActionText=='Search' then animate('grab') end end)
 UIS.InputBegan:Connect(function(input,processed)
