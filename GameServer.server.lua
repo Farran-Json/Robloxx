@@ -1096,6 +1096,77 @@ for i,x in ipairs({-14,0,14}) do
  spawnPads[i]=sp
 end
 
+-- FIVE PERSONAL FACTORY PLOTS around the city edge. The central scrapyard stays a public hub.
+local plotFolder=folder(map,'PlayerFactoryPlots')
+local plotSpawnPads={}
+local plotAssignments={}
+local plotDefs={
+ {x=-450,z=-450,accent=RGB(90,205,220),name='NORTHWEST FACTORY'},
+ {x=450,z=-450,accent=RGB(228,172,72),name='NORTHEAST FACTORY'},
+ {x=-450,z=450,accent=RGB(206,92,92),name='SOUTHWEST FACTORY'},
+ {x=450,z=450,accent=RGB(150,112,226),name='SOUTHEAST FACTORY'},
+ {x=0,z=-470,accent=RGB(112,194,126),name='FIFTH FACTORY'},
+}
+for i,def in ipairs(plotDefs) do
+ local m=Instance.new('Model'); m.Name='FactoryPlot_'..i; m.Parent=plotFolder
+ local x,z=def.x,def.z
+ part(m,'FactoryFoundation',V3(104,.8,96),CF(x,Y0-.4,z),RGB(52,58,58),MAT.Concrete)
+ for _,side in ipairs({{0,-48,true},{0,48,true},{-52,0,false},{52,0,false}}) do
+  local sx,sz=side[3] and 104 or .8,side[3] and .8 or 96
+  local rail=part(m,'PlotPerimeter',V3(sx,5,sz),CF(x+side[1],Y0+2.5,z+side[2]),PAL.darkSteel,MAT.Metal)
+  rail.Transparency=.18
+ end
+ for bay=1,3 do
+  local bx=x-32+(bay-1)*32
+  local pad=part(m,'MachineBay_'..bay,V3(27,.22,25),CF(bx,Y0+.12,z-9),RGB(40,48,50),MAT.DiamondPlate)
+  local trim=deco(m,'BayGlow',V3(27,.18,.35),CF(bx,Y0+.25,z-21.3),def.accent,MAT.Neon); glow(trim,def.accent,.45,12)
+  local labelPart=part(m,'BayName',V3(20,.2,.2),CF(bx,Y0+1,z+5),PAL.ink,MAT.Metal)
+  label(labelPart,Enum.NormalId.Top,({'EXTRACTOR','PARTS DROPPER','ASSEMBLY LINE'})[bay],def.accent,Enum.Font.GothamBold)
+ end
+ local sign=part(m,'FactorySign',V3(30,7,.8),CF(x,Y0+7,z+39),PAL.ink,MAT.Metal)
+ label(sign,Enum.NormalId.Back,def.name,def.accent,Enum.Font.GothamBlack)
+ local neon=deco(m,'FactorySignGlow',V3(30,.25,1),CF(x,Y0+3.1,z+39),def.accent,MAT.Neon); glow(neon,def.accent,.8,24)
+ local spawn=Instance.new('SpawnLocation'); spawn.Name='FactorySpawn_'..i; spawn.Size=V3(8,.5,8); spawn.CFrame=CF(x,Y0+.6,z+27); spawn.Anchored=true; spawn.Neutral=true; spawn.CanCollide=true; spawn.Material=MAT.DiamondPlate; spawn.Color=def.accent; spawn.Parent=m
+ plotSpawnPads[i]=spawn
+ local pp=Instance.new('ProximityPrompt'); pp.ActionText='Manage factory'; pp.ObjectText=def.name; pp.MaxActivationDistance=14; pp.RequiresLineOfSight=false; pp.Parent=sign
+ pp.Triggered:Connect(function(plr) if plotAssignments[plr]==i then OpenStation:FireClient(plr,'Base') else Notify:FireClient(plr,'This factory plot belongs to another player.') end end)
+end
+local function assignPlayerPlot(plr)
+ if plotAssignments[plr] then return plotSpawnPads[plotAssignments[plr]] end
+ for i=1,#plotDefs do
+  local occupied=false; for owner,slot in pairs(plotAssignments) do if slot==i and owner.Parent then occupied=true end end
+  if not occupied then plotAssignments[plr]=i; plr:SetAttribute('FactoryPlot',i); return plotSpawnPads[i] end
+ end
+ plr:SetAttribute('FactoryPlot',0)
+ return nil
+end
+
+-- CENTRAL COMMUNITY FIGHT ARENA, just beyond the city blocks.
+do
+ local arena=Instance.new('Model'); arena.Name='CommunityFightArena'; arena.Parent=cityFolder
+ local ax,az=0,340
+ part(arena,'ArenaApron',V3(116,1,92),CF(ax,Y0-.15,az),RGB(56,60,62),MAT.Concrete)
+ part(arena,'RingPlatform',V3(52,2,42),CF(ax,Y0+1,az),RGB(28,32,36),MAT.Metal)
+ part(arena,'RingCanvas',V3(48,.35,38),CF(ax,Y0+2.15,az),RGB(188,180,158),MAT.Fabric)
+ for _,sx in ipairs({-1,1}) do for _,sz in ipairs({-1,1}) do
+  local px,pz=ax+sx*24,az+sz*19
+  part(arena,'RingCornerPost',V3(1.2,10,1.2),CF(px,Y0+7,pz),PAL.gold,MAT.Metal)
+  for _,h in ipairs({4.5,6.2,7.9}) do
+   local dx=(sx<0) and 48 or 48; local dz=(sz<0) and 38 or 38
+   part(arena,'RingRopeX',V3(dx,.32,.32),CF(ax,Y0+h,pz),PAL.crimson,MAT.Neon)
+   part(arena,'RingRopeZ',V3(.32,.32,dz),CF(px,Y0+h,az),PAL.crimson,MAT.Neon)
+  end
+ end end
+ for i=-2,2 do
+  part(arena,'SpectatorBench',V3(18,.8,3),CF(ax+i*20,Y0+1.2,az+53),PAL.darkSteel,MAT.Metal)
+ end
+ local sign=part(arena,'ArenaSign',V3(40,8,1),CF(ax,Y0+15,az-28),PAL.ink,MAT.Metal)
+ label(sign,Enum.NormalId.Back,'THE SCRAPDOME  •  1V1 ROBOT ARENA',PAL.gold,Enum.Font.GothamBlack)
+ local light=deco(arena,'ArenaNeon',V3(40,.35,1.2),CF(ax,Y0+10.6,az-28),PAL.cyan,MAT.Neon); glow(light,PAL.cyan,1.2,42)
+ local pp=Instance.new('ProximityPrompt'); pp.ActionText='Enter fight league'; pp.ObjectText='Community ScrapDome'; pp.MaxActivationDistance=18; pp.RequiresLineOfSight=false; pp.Parent=sign
+ pp.Triggered:Connect(function(plr) OpenStation:FireClient(plr,'League') end)
+end
+
 ------------------------------------------------------------------------------------------
 -- SHARED BASE COMPOUND: ONE copy at the hub, sized to the highest base level online.
 -- (The old per-player copies sat on top of each other and flickered.)
@@ -1655,7 +1726,7 @@ end
 local function makeCompanion(plr)
  local existing=companionFolder:FindFirstChild('Companion_'..plr.UserId); if existing then existing:Destroy() end
  local d=state(plr); local styleName=(d and STYLES[d.activeRobot]) and d.activeRobot or 'Scrapling'
- local model=Instance.new('Model'); model.Name='Companion_'..plr.UserId; model.Parent=companionFolder
+ local model=Instance.new('Model'); model.Name='Companion_'..plr.UserId; model.Parent=companionFolder; model:SetAttribute('OwnerUserId',plr.UserId); model:SetAttribute('MaxHealth',100); model:SetAttribute('Health',100)
  local rig,core=buildRobot(model,styleName,false); model.PrimaryPart=core
  local robotStats=d and d.robots[d.activeRobot] or {level=1,power=8}
  local statTag=Instance.new('BillboardGui'); statTag.Name='RobotStatsTag'; statTag.Adornee=core; statTag.Size=UDim2.fromOffset(150,34); statTag.StudsOffset=V3(0,7.8*rig.s,0); statTag.AlwaysOnTop=false; statTag.MaxDistance=70; statTag.Parent=core
@@ -1872,7 +1943,28 @@ Attack.OnServerEvent:Connect(function(plr,combo)
  if best then
   if best.Parent then best.Parent:SetAttribute('TargetedBy',plr.UserId) end
   local robot=d.robots[d.activeRobot]; local strength=(d.training and d.training.Strength or 0)
-  best:TakeDamage(((robot and robot.power or 8)*1.8+(tonumber(combo) or 0)*2+strength*.8)*(d.adminStrength or 1))
+  best:TakeDamage(((robot and robot.power or 8)*1.8+(tonumber(combo) or 0)*2+strength*.8)*(d.titanActive and 100 or (d.adminStrength or 1)))
+ end
+ local bestRobot,bestRobotDist=nil,14
+ if math.abs(root.Position.X)<=500 and math.abs(root.Position.Z)<=500 then
+  for _,robotModel in ipairs(companionFolder:GetChildren()) do
+   local ownerId=robotModel:GetAttribute('OwnerUserId'); local core=robotModel.PrimaryPart
+   if ownerId and ownerId~=plr.UserId and core and robotModel.Parent then
+    local delta=V3(core.Position.X-root.Position.X,0,core.Position.Z-root.Position.Z); local dist=delta.Magnitude
+    if dist<bestRobotDist+core.Size.X*.5 and (dist<1 or root.CFrame.LookVector:Dot(delta.Unit)>.05) then bestRobot,bestRobotDist=robotModel,dist end
+   end
+  end
+ end
+ if bestRobot then
+  local hp=(bestRobot:GetAttribute('Health') or 100)-((d.robots[d.activeRobot] and d.robots[d.activeRobot].power or 8)*2*(d.titanActive and 100 or (d.adminStrength or 1)))
+  bestRobot:SetAttribute('Health',hp)
+  local owner=Players:GetPlayerByUserId(bestRobot:GetAttribute('OwnerUserId'))
+  if owner then notify(owner,plr.Name..' is attacking your robot! '..math.max(0,hp)..' HP left') end
+  if hp<=0 then
+   local ownerId=bestRobot:GetAttribute('OwnerUserId'); bestRobot:Destroy()
+   local owner=Players:GetPlayerByUserId(ownerId)
+   if owner then notify(owner,'YOUR ROBOT WAS DEFEATED • rebuilding in 12 seconds'); task.delay(12,function() if owner.Parent then makeCompanion(owner) end end) end
+  end
  end
 end)
 ------------------------------------------------------------------------------------------
@@ -2079,7 +2171,7 @@ local function onPlayer(plr)
  d.packLevel=d.packLevel or 1; d.carriedUnits=d.carriedUnits or 0; d.carriedMaterials=d.carriedMaterials or {}; d.assemblyBusy=nil
  d.training=d.training or {Strength=0,Stamina=0,Agility=0}; d.leagueRank=d.leagueRank or 1; d.leagueWins=d.leagueWins or 0; d.trainingMode=nil; d.adminSpeed=1; d.adminStrength=1; d.adminFly=false; d.adminInvisible=false
  playerData[plr]=d
- spawnCounter+=1; local pad=spawnPads[(spawnCounter%3)+1]
+ spawnCounter+=1; local pad=assignPlayerPlot(plr) or spawnPads[(spawnCounter%3)+1]
  local function placeCharacter(ch)
   plr:SetAttribute('MenuPaused',nil); pausedAt[plr]=nil
   local root=ch:WaitForChild('HumanoidRootPart',8)
@@ -2095,7 +2187,7 @@ Players.PlayerAdded:Connect(onPlayer)
 Players.PlayerRemoving:Connect(function(plr)
  local d=playerData[plr]
  if d and d.assemblyBusy then local r=recipes[d.assemblyBusy]; if r then d.robots[d.assemblyBusy]={power=r.power,level=1}; d.activeRobot=d.assemblyBusy; d.assemblyBusy=nil end end
- savePlayer(plr); playerData[plr]=nil; pausedAt[plr]=nil
+ savePlayer(plr); playerData[plr]=nil; pausedAt[plr]=nil; plotAssignments[plr]=nil
  local c=companionFolder:FindFirstChild('Companion_'..plr.UserId); if c then c:Destroy() end
  local v=vehicleFolder:FindFirstChild(tostring(plr.UserId)); if v then v:Destroy() end
  refreshSharedBase()
