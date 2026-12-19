@@ -2225,7 +2225,7 @@ local function createFactoryBuildPads(slot)
  local order={'HeadLine','Extractor','Refinery','PartsDropper','AssemblyLine','UpgradeCradle','ResearchLab'}
  for i,machine in ipairs(order) do
   local col=(i-1)%4; local row=math.floor((i-1)/4)
-  local x=def.x-38+col*25; local z=def.z+34+row*10
+  local x=def.x-38+col*25; local z=def.z+33+row*9
   local isStarter=machine=='HeadLine'
   local color=isStarter and RGB(48,210,112) or PAL.gold
   local plate=part(folderPads,'BuyPlate_'..machine,V3(21,.8,8),CF(x,Y0+.4,z),color,MAT.Neon)
@@ -2244,11 +2244,14 @@ local function createFactoryBuildPads(slot)
   local sign=part(folderPads,'PurchaseSign_'..machine,V3(17,2.6,.35),CF(x,Y0+5.1,z),PAL.ink,MAT.Metal)
   local signText=isStarter and 'FREE • CLAIM STARTER HEAD' or ('BUY '..string.upper((defn and defn.title or machine))..'\n'..costText)
   label(sign,Enum.NormalId.Front,signText,isStarter and RGB(110,255,160) or PAL.gold,Enum.Font.GothamBlack)
+  local billboard=Instance.new('BillboardGui'); billboard.Name='PurchaseBillboard'; billboard.Adornee=sign; billboard.Size=UDim2.fromOffset(300,68); billboard.StudsOffset=V3(0,2.1,0); billboard.AlwaysOnTop=true; billboard.Parent=sign
+  local billboardText=Instance.new('TextLabel'); billboardText.Size=UDim2.fromScale(1,1); billboardText.BackgroundColor3=PAL.ink; billboardText.BackgroundTransparency=.08; billboardText.Text=signText; billboardText.TextColor3=isStarter and RGB(110,255,160) or PAL.gold; billboardText.Font=Enum.Font.GothamBlack; billboardText.TextScaled=true; billboardText.TextWrapped=true; billboardText.Parent=billboard
+  local billboardCorner=Instance.new('UICorner'); billboardCorner.CornerRadius=UDim.new(0,8); billboardCorner.Parent=billboardText
   local prompt=Instance.new('ProximityPrompt')
   prompt.ActionText=isStarter and 'CLAIM FREE HEAD LINE' or 'BUY FOR MATERIALS'
   prompt.ObjectText=isStarter and 'FREE STARTER HEAD LINE' or (defn and defn.title or machine)
-  prompt.HoldDuration=.25; prompt.MaxActivationDistance=16; prompt.RequiresLineOfSight=false; prompt.Parent=plate
-  prompt.Triggered:Connect(function(plr)
+  prompt.HoldDuration=.2; prompt.MaxActivationDistance=18; prompt.RequiresLineOfSight=false; prompt.KeyboardKeyCode=Enum.KeyCode.E; prompt.Parent=plate
+  local function activatePurchase(plr)
    if plotAssignments[plr]~=slot then Notify:FireClient(plr,'This is not your factory plot.'); return end
    local data=playerData[plr]; if not data then return end
    if machine=='HeadLine' then
@@ -2259,7 +2262,18 @@ local function createFactoryBuildPads(slot)
    end
    local result=Action.OnServerInvoke and Action.OnServerInvoke(plr,'BuyFactoryMachine',machine)
    if result and result.message then Notify:FireClient(plr,result.message) end
-  end)
+  end
+  prompt.Triggered:Connect(activatePurchase)
+  if isStarter then
+   local touchLock={}
+   plate.Touched:Connect(function(hit)
+    local character=hit and hit:FindFirstAncestorOfClass('Model'); local plr=character and Players:GetPlayerFromCharacter(character)
+    if plr and not touchLock[plr] then
+     touchLock[plr]=true; activatePurchase(plr)
+     task.delay(2,function() touchLock[plr]=nil end)
+    end
+   end)
+  end
  end
 end
 -- TRAINING CYCLE: selected exercise runs continuously until the player stops it.
