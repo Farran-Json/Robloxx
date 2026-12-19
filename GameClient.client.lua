@@ -102,8 +102,8 @@ local body=make('ScrollingFrame',{Position=UDim2.fromOffset(210,84),Size=UDim2.n
 corner(body,10); make('UIPadding',{PaddingTop=UDim.new(0,14),PaddingBottom=UDim.new(0,14),PaddingLeft=UDim.new(0,14),PaddingRight=UDim.new(0,14)},body)
 make('UIListLayout',{Padding=UDim.new(0,10),SortOrder=Enum.SortOrder.LayoutOrder},body)
 
-local tabs={'Overview','Expedition','Inventory','Robots','Crafting','Base','Training','League','Vehicles','Refinery','Research','Biomes','Admin'}
-local tabLabels={Overview='HOME',Expedition='EXPEDITION',Inventory='BACKPACK',Robots='ROBOT BAY',Crafting='BUILD LINE',Base='DEPOT',Training='GYM',League='FIGHT LEAGUE',Vehicles='GARAGE',Refinery='REFINERY',Research='RESEARCH',Biomes='REGIONS',Admin='ADMIN TOOLS'}
+local tabs={'Overview','Expedition','Robots','Base','More','Admin'}
+local tabLabels={Overview='HOME',Expedition='EXPLORE',Robots='YOUR ROBOT',Base='FACTORY',More='MORE',Admin='ADMIN'}
 local tabButtons={}
 local order=0
 local function nextOrder() order+=1; return order end
@@ -151,8 +151,12 @@ refresh=function()
  clearBody()
  if selected=='Overview' then
   heading('YOUR SCRAPYARD')
-  para('Base level '..tostring(state.baseLevel or 1)..'   ·   '..tostring(state.xp or 0)..' XP   ·   Active robot: '..tostring(state.activeRobot or 'Scrapling'),T.text,22)
-  para('Your personal factory plot is a safe home. Build production lines, customise your companion and prepare for expeditions. The ScrapDome is the public fight landmark.',nil,46)
+  para('BASE LEVEL '..tostring(state.baseLevel or 1)..'   ·   '..tostring(state.xp or 0)..' XP',T.text,22)
+  if state.brainType=='Unassigned' then
+   para('YOUR ROBOT IS NOT BUILT YET. Claim the free green starter head plate outside your factory, then choose its brain. That creates your first companion.',T.good,56)
+  else
+   para('Your Scrapling is active. Scavenge for parts, extract safely and bring materials home to expand your factory.',nil,46)
+  end
   local plotPositions={{0,-520},{495,-160},{305,420},{-305,420},{-495,-160}}
   local myPlot=plotPositions[tonumber(player:GetAttribute('FactoryPlot')) or 1] or plotPositions[1]
   card('Return to your factory','Go back to your protected plot to unload, build machines and work on your companion.','FACTORY',function() teleportTo(myPlot[1],myPlot[2]) end,T.accent)
@@ -269,6 +273,16 @@ refresh=function()
   local regions={{'Earthlands','Easy  ·  Level 1  ·  Ashigaru Scrappers','Scrap, bolts, copper, rubber, batteries',RGB(112,190,96)},{'Sandlands','Moderate  ·  Level 2  ·  Desert Ronin','Silicon, heat alloy, power cells',RGB(238,184,92)},
    {'Snowlands','Hard  ·  Level 3  ·  Yuki Guardians','Titanium, cryo circuits, processors',RGB(130,214,240)},{'Firelands','Extreme  ·  Level 4  ·  Oni Shoguns','Plasma cores, rare processors, heat alloy',RGB(255,120,70)}}
   for _,v in ipairs(regions) do card(v[1],v[2]..'\n'..v[3],nil,nil,v[4]) end
+ elseif selected=='More' then
+  heading('MORE WORKSHOP TOOLS')
+  para('The main menu stays simple. Open one of these only when you need it.',nil,38)
+  card('Backpack & materials','See what you are carrying and what is stored at your factory.','OPEN',function() selected='Inventory'; refresh() end,T.accent)
+  card('Robot assembly','Build additional robot models once you have the parts and an Assembly Line.','OPEN',function() selected='Crafting'; refresh() end,T.accent)
+  card('Training gym','Improve your robot’s strength, stamina and agility.','OPEN',function() selected='Training'; refresh() end,T.good)
+  card('Fight league','Challenge AI robots and climb the ranks.','OPEN',function() selected='League'; refresh() end,T.warn)
+  card('Garage & vehicles','Buy, spawn and store your transport.','OPEN',function() selected='Vehicles'; refresh() end,T.accent)
+  card('Regions & resources','See the four world regions and what each contains.','OPEN',function() selected='Biomes'; refresh() end,T.accent)
+  card('Refinery & research','Process scrap and unlock advanced technology.','OPEN',function() selected='Refinery'; refresh() end,T.accent)
  elseif selected=='Admin' then
   heading('OWNER / ADMIN TOOLS')
   if state.isOwner then
@@ -457,7 +471,7 @@ local function updateHud()
  local level=tonumber(state.baseLevel) or 1
  local robot=tostring(state.activeRobot or 'SCRAPLING')
  local xp=tonumber(state.xp) or 0
- stripTitle.Text='BASE LV '..level..'  ·  '..string.upper(robot)
+ stripTitle.Text='BASE LV '..level..'  ·  '..(robot=='Unbuilt' and 'HEAD NOT INSTALLED' or string.upper(robot))
  xpFill.Size=UDim2.fromScale((xp%100)/100,1); xpText.Text=tostring(xp)..' XP'
  if robot~=lastRobot then lastRobot=robot; if applyArmTheme then applyArmTheme(robotTheme[robot] or 'default') end end
  if tutorialText then
@@ -465,7 +479,7 @@ local function updateHud()
   if state.inExpedition then
    tutorialText.Text='CURRENT OBJECTIVE  •  LOOT THE CITY, THEN OPEN B > EXPEDITION AND EXTRACT. Your carried salvage is at risk.'
   elseif brain=='Unassigned' then
-   tutorialText.Text='FIRST JOB  •  Find the GREEN FREE STARTER HEAD CONVEYOR plate on your plot. Walk onto it and press E. Then choose your robot brain.'
+   tutorialText.Text='FIRST JOB  •  Walk out through the front of your factory. Find the bright GREEN FREE STARTER HEAD plate and press E. Your robot is waiting for its first head.'
   else
    tutorialText.Text='NEXT JOB  •  Press B, choose EXPEDITION, then DEPLOY. Search for Scrap, Bolts, Copper and Batteries. Extract before returning to build.'
   end
